@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useMemo } from 'react';
+import { Suspense } from 'react';
 import { SearchForm } from '@/components/search/SearchForm';
 import { NoResults } from '@/components/search/NoResults';
 import { PopularFeatures } from '@/components/home/PopularFeatures';
@@ -14,6 +14,7 @@ function HomePage() {
     query,
     hasSearched,
     noSources,
+    sourceUrls,
     loading,
     searchIssue,
     results,
@@ -24,12 +25,6 @@ function HomePage() {
     handleReset,
     handleCancelSearch,
   } = useHomePage();
-
-  // Real-time latency pinging
-  const sourceUrls = useMemo(() =>
-    availableSources.map(s => ({ id: s.id, baseUrl: s.id })), // Using id as baseUrl if not available elsewhere
-    [availableSources]
-  );
 
   const { latencies } = useLatencyPing({
     sourceUrls,

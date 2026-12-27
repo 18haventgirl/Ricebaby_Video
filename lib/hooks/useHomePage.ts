@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useSyncExternalStore } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSearchCache } from '@/lib/hooks/useSearchCache';
 import { useParallelSearch } from '@/lib/hooks/useParallelSearch';
@@ -15,9 +15,20 @@ function subscribeSources(onChange: () => void) {
     };
 }
 
+function getSearchSources() {
+    const sources = settingsStore.getSettings().sources.filter(source => source.enabled);
+    const ids = new Set(sources.map(source => source.id));
+    for (const source of userSourcesStore.getSources()) {
+        if (source.enabled !== false && !ids.has(source.id)) {
+            sources.push(source);
+            ids.add(source.id);
+        }
+    }
+    return sources;
+}
+
 function hasNoSources() {
-    return !settingsStore.getSettings().sources.some(source => source.enabled)
-        && !userSourcesStore.getSources().some(source => source.enabled !== false);
+    return getSearchSources().length === 0;
 }
 
 export function useHomePage() {
@@ -56,27 +67,24 @@ export function useHomePage() {
         loadingMore,
     } = useParallelSearch(onUrlUpdate, saveToCache);
 
-    // Core search execution function - extracted to eliminate duplication
+    // Resolve cached result IDs using current settings. Never store source URLs in the result cache.
+    const sourceUrls = useMemo(() => {
+        if (!availableSources.length) return [];
+        const ids = new Set(availableSources.map(source => source.id));
+        return getSearchSources()
+            .filter(source => ids.has(source.id) && /^https?:\/\//i.test(source.baseUrl))
+            .map(({ id, baseUrl }) => ({ id, baseUrl }));
+    }, [availableSources]);
+
     const executeSearch = useCallback((searchQuery: string) => {
         if (!searchQuery.trim()) return false;
 
-        const settings = settingsStore.getSettings();
-        const enabledSources = settings.sources.filter(s => s.enabled);
-
-        // Merge user personal sources
-        const userSources = userSourcesStore.getSources().filter(s => s.enabled !== false);
-        const allSources = [...enabledSources];
-        for (const us of userSources) {
-            if (!allSources.find(s => s.id === us.id)) {
-                allSources.push(us);
-            }
-        }
-
+        const allSources = getSearchSources();
         if (allSources.length === 0) {
             return false;
         }
 
-        performSearch(searchQuery, allSources, settings.sortBy);
+        performSearch(searchQuery, allSources, settingsStore.getSettings().sortBy);
         hasSearchedWithSourcesRef.current = true;
         return true;
     }, [performSearch]);
@@ -171,6 +179,7 @@ export function useHomePage() {
         query,
         hasSearched,
         noSources,
+        sourceUrls,
         loading,
         searchIssue,
         results,
