@@ -1,12 +1,28 @@
 'use client';
 
-import { useState, useRef, useCallback, useMemo, memo, useEffect } from 'react';
+import { useState, useRef, useCallback, useMemo, memo, useSyncExternalStore } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { VideoCard } from './VideoCard';
 import { VideoGroupCard, GroupedVideo } from './VideoGroupCard';
 import { settingsStore } from '@/lib/store/settings-store';
 import { Video } from '@/lib/types';
 import { useResolutionProbe } from '@/lib/hooks/useResolutionProbe';
+
+function subscribeToSettings(onChange: () => void) {
+  return settingsStore.subscribe(onChange);
+}
+
+// Render enough rows for the scroll restoration which runs after navigation.
+function initialCount(pathname: string, params: string) {
+  if (typeof window === 'undefined' || !settingsStore.getSettings().rememberScrollPosition) return 24;
+  const key = 'scroll-pos:' + pathname + (params ? '?' + params : '');
+  const position = Number(sessionStorage.getItem(key));
+  if (!Number.isFinite(position) || position <= 500) return 24;
+  const width = window.innerWidth;
+  const columns = width >= 1180 ? 6 : width > 920 ? 5 : width > 760 ? 4 : width > 510 ? 3 : 2;
+  const rows = Math.ceil(position / 300) + 2;
+  return Math.ceil(rows * columns / 24) * 24;
+}
 
 interface VideoGridProps {
   videos: Video[];
@@ -22,57 +38,16 @@ export const VideoGrid = memo(function VideoGrid({
   latencies = {}
 }: VideoGridProps) {
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
-  const [visibleCount, setVisibleCount] = useState(24);
-  const [displayMode, setDisplayMode] = useState<'normal' | 'grouped'>('normal');
-  const gridRef = useRef<HTMLDivElement>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  // Load display mode from settings
-  useEffect(() => {
-    const settings = settingsStore.getSettings();
-    setDisplayMode(settings.searchDisplayMode);
-
-    // Initial load: Check for saved scroll position to ensure we render enough items
-    const params = searchParams.toString();
-    const scrollKey = `scroll-pos:${pathname}${params ? '?' + params : ''}`;
-    const savedPos = sessionStorage.getItem(scrollKey);
-
-    if (savedPos && settings.rememberScrollPosition) {
-      const position = parseInt(savedPos, 10);
-      if (!isNaN(position) && position > 500) {
-        // Approximate visible count needed: 
-        // 500 is roughly where the second/third row starts.
-        // Each row is ~300-400px high on most screens. 
-        // 24 items is 4-6 rows.
-        // If scroll is deep, we force a larger initial visible count.
-        // 24, 48, 72, 96...
-        const estimatedRowsNeeded = Math.ceil(position / 300) + 2;
-        // Match CSS breakpoints: sm: 3, md: 4, lg: 5, xl: 6
-        const itemsPerRow = window.innerWidth >= 1280 ? 6 :
-          (window.innerWidth >= 1024 ? 5 :
-            (window.innerWidth >= 768 ? 4 :
-              (window.innerWidth >= 640 ? 3 : 2)));
-        const neededCount = Math.min(videos.length, estimatedRowsNeeded * itemsPerRow);
-
-        if (neededCount > 24) {
-          setVisibleCount(Math.ceil(neededCount / 24) * 24);
-        }
-      }
-    }
-
-    const unsubscribe = settingsStore.subscribe(() => {
-      const newSettings = settingsStore.getSettings();
-      setDisplayMode(newSettings.searchDisplayMode);
-    });
-
-    return () => unsubscribe();
-  }, [pathname, searchParams, videos.length]);
-
-  if (videos.length === 0) {
-    return null;
-  }
+  const [visibleCount, setVisibleCount] = useState(() => initialCount(pathname, searchParams.toString()));
+  const displayMode = useSyncExternalStore(
+    subscribeToSettings,
+    () => settingsStore.getSettings().searchDisplayMode,
+    () => 'normal',
+  );
 
   // Build stable list of videos to probe for resolution
   const videosToProbe = useMemo(() => {
@@ -98,7 +73,7 @@ export const VideoGrid = memo(function VideoGrid({
     });
 
     return Array.from(groups.entries()).map(([, groupVideos]) => {
-      // Sort by latency (lowest first) 
+      // Sort by latency (lowest first)
       const sorted = [...groupVideos].sort((a, b) => {
         if (a.latency === undefined) return 1;
         if (b.latency === undefined) return -1;
@@ -129,16 +104,14 @@ export const VideoGrid = memo(function VideoGrid({
   }, []);
 
   // Memoize the click handler
-  const handleCardClick = useCallback((e: React.MouseEvent, videoId: string, videoUrl: string) => {
-    const isMobile = window.innerWidth < 1024;
+  const handleCardClick = useCallback((e: React.MouseEvent, videoId: string) => {
+    if (e.detail === 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const isMobile = window.matchMedia("(hover: none)").matches;
 
     if (isMobile) {
-      if (activeCardId === videoId) {
-        window.location.href = videoUrl;
-      } else {
-        e.preventDefault();
-        setActiveCardId(videoId);
-      }
+      if (activeCardId === videoId) return;
+      e.preventDefault();
+      setActiveCardId(videoId);
     }
   }, [activeCardId]);
 
@@ -185,13 +158,14 @@ export const VideoGrid = memo(function VideoGrid({
   const probeList = displayMode === 'grouped' ? groupedProbeList : videosToProbe;
   const { resolutions, isProbing } = useResolutionProbe(probeList);
 
+  if (!videos.length) return <p className="feed-note" role="status">没有符合筛选条件的影片</p>;
+
   const totalItems = displayMode === 'grouped' ? groupItems.length : videoItems.length;
 
   return (
     <>
       <div
-        ref={gridRef}
-        className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-6 gap-3 md:gap-4 lg:gap-6 max-w-[1920px] mx-auto ${className}`}
+        className={`poster-grid result-grid ${className}`}
         role="list"
         aria-label="视频搜索结果"
       >

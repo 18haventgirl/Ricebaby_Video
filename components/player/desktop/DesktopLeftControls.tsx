@@ -4,8 +4,6 @@ import { DesktopVolumeControl } from './DesktopVolumeControl';
 
 interface DesktopLeftControlsProps {
     isPlaying: boolean;
-    currentTime: number;
-    duration: number;
     volume: number;
     isMuted: boolean;
     showVolumeBar: boolean;
@@ -14,13 +12,10 @@ interface DesktopLeftControlsProps {
     onToggleMute: () => void;
     onVolumeChange: (e: React.MouseEvent<HTMLDivElement>) => void;
     onVolumeMouseDown: (e: React.MouseEvent<HTMLDivElement>) => void;
-    formatTime: (seconds: number) => string;
 }
 
 export function DesktopLeftControls({
     isPlaying,
-    currentTime,
-    duration,
     volume,
     isMuted,
     showVolumeBar,
@@ -29,7 +24,6 @@ export function DesktopLeftControls({
     onToggleMute,
     onVolumeChange,
     onVolumeMouseDown,
-    formatTime
 }: DesktopLeftControlsProps) {
     return (
         <div className="flex items-center gap-3">
@@ -37,7 +31,7 @@ export function DesktopLeftControls({
             <button
                 onClick={onTogglePlay}
                 className="btn-icon"
-                aria-label={isPlaying ? 'Pause' : 'Play'}
+                aria-label={isPlaying ? '暂停' : '播放'}
             >
                 {isPlaying ? <Icons.Pause size={20} /> : <Icons.Play size={20} />}
             </button>
@@ -52,11 +46,6 @@ export function DesktopLeftControls({
                 onVolumeChange={onVolumeChange}
                 onVolumeMouseDown={onVolumeMouseDown}
             />
-
-            {/* Time */}
-            <span className="text-white text-sm font-medium tabular-nums">
-                {formatTime(currentTime)} / {formatTime(duration)}
-            </span>
         </div>
     );
 }

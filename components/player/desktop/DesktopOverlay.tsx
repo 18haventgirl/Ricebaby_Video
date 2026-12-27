@@ -75,8 +75,8 @@ export function DesktopOverlay({
 
     return (
         <>
-            {/* More Menu (Top Left) - Moved slightly down and lower z-index to stay below navbar */}
-            <div className={`absolute top-8 left-6 z-40 transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`} style={{ pointerEvents: showControls ? 'auto' : 'none' }}>
+            {/* More Menu (Top Left) */}
+            <div className={`playback-options absolute left-4 z-40 transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`} style={{ pointerEvents: showControls ? 'auto' : 'none' }}>
                 <DesktopMoreMenu
                     showMoreMenu={showMoreMenu}
                     isProxied={isProxied}
@@ -89,8 +89,8 @@ export function DesktopOverlay({
                 />
             </div>
 
-            {/* Speed Menu (Top Right) - Moved slightly down and lower z-index */}
-            <div className={`absolute top-8 right-6 z-40 transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`} style={{ pointerEvents: showControls ? 'auto' : 'none' }}>
+            {/* Speed Menu (Top Right) */}
+            <div className={`playback-options absolute right-4 z-40 transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`} style={{ pointerEvents: showControls ? 'auto' : 'none' }}>
                 <DesktopSpeedMenu
                     showSpeedMenu={showSpeedMenu}
                     playbackRate={playbackRate}
@@ -140,7 +140,7 @@ export function DesktopOverlay({
 
             {/* Previous Button (Method: Skip Backward) */}
             <div
-                className={`absolute left-0 top-0 bottom-0 flex items-center justify-center p-4 md:p-8 transition-opacity duration-300 z-10 ${showNavButtons ? 'opacity-100' : 'opacity-0'
+                className={`playback-skip absolute left-0 top-0 bottom-0 flex items-center justify-center p-4 md:p-8 transition-opacity duration-300 z-10 ${showNavButtons ? 'opacity-100' : 'opacity-0'
                     }`}
                 style={{ pointerEvents: showNavButtons ? 'auto' : 'none' }}
             >
@@ -158,7 +158,7 @@ export function DesktopOverlay({
 
             {/* Next Button (Method: Skip Forward) - Refined to use FastForward icon */}
             <div
-                className={`absolute right-0 top-0 bottom-0 flex items-center justify-center p-4 md:p-8 transition-opacity duration-300 z-10 ${showNavButtons ? 'opacity-100' : 'opacity-0'
+                className={`playback-skip absolute right-0 top-0 bottom-0 flex items-center justify-center p-4 md:p-8 transition-opacity duration-300 z-10 ${showNavButtons ? 'opacity-100' : 'opacity-0'
                     }`}
                 style={{ pointerEvents: showNavButtons ? 'auto' : 'none' }}
             >
@@ -176,7 +176,7 @@ export function DesktopOverlay({
 
             {/* Center Play Button (when paused) */}
             {!isPlaying && !isLoading && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                <div className="playback-center absolute inset-0 flex items-center justify-center pointer-events-none z-10">
                     <button
                         onClick={onTogglePlay}
                         className="pointer-events-auto w-12 h-12 md:w-20 md:h-20 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-sm flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 cursor-pointer"

@@ -54,7 +54,7 @@ export function SegmentedControl<T extends string>({
         >
             {/* Sliding Indicator */}
             <div
-                className="absolute top-1 bottom-1 bg-[var(--accent-color)] rounded-[calc(var(--radius-2xl)-4px)] shadow-[0_2px_8px_rgba(0,122,255,0.3)] transition-all duration-300 cubic-bezier(0.2, 0.8, 0.2, 1)"
+                className="lens absolute top-1 bottom-1 rounded-[calc(var(--radius-2xl)-4px)] shadow-[0_2px_8px_rgba(0,122,255,0.3)] transition-all duration-300 cubic-bezier(0.2, 0.8, 0.2, 1)"
                 style={{
                     left: `${indicatorStyle.left}px`,
                     width: `${indicatorStyle.width}px`,
@@ -65,6 +65,7 @@ export function SegmentedControl<T extends string>({
             {options.map((option) => (
                 <button
                     key={option.value}
+                    aria-pressed={value === option.value}
                     data-value={option.value}
                     onClick={() => onChange(option.value)}
                     className={`

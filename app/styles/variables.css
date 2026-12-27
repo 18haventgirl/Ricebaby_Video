@@ -1,78 +1,66 @@
-/* CSS Custom Properties */
+/* A pale shoreline in daylight, deep indigo after dark. */
 :root {
-    --font-family-system: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+  color-scheme: light;
+  --font-family-system: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --bg-color: #f6f6ff;
+  --bg-image: radial-gradient(ellipse 66% 570px at 5% 0%, #dfdbff, transparent),
+              radial-gradient(ellipse 60% 560px at 96% 8%, #d1edff, transparent);
+  --sky: url("/dawn.webp?v=summer");
+  --sky-mobile: url("/dawn-mobile.webp?v=summer");
+  --text-color: #1c1b3b;
+  --text-color-secondary: #525377;
+  --accent-color: #583acc;
+  --accent-color-rgb: 88, 58, 204;
+  --glass-hover: #efedff;
+  --glass-bg: rgb(255 255 255 / 72%);
+  --glass-border: rgb(82 73 162 / 14%);
+  --surface: #f9f9ff;
+  --shadow-color: rgb(46 39 127 / 10%);
+  --glass-fill: linear-gradient(125deg, #fffffff0, #f4f3ff96 52%, #e7f4ffd4);
+  --rim: #ffffffd9;
+  --shine: #ffffffb5;
+  --lens-fill: linear-gradient(112deg, #5031bf, #6740e7 47%, #3e69df);
+  --ink: linear-gradient(118deg, #392091, #6733de 46%, #3454da 78%, #02879d);
+  --radius-2xl: 1.35rem;
+  --radius-full: 9999px;
+  --transition-fluid: .26s cubic-bezier(.22,.68,.27,1);
+}
 
-    /* Light Mode Palette */
-    --bg-color-light: #f2f4f7;
-    --bg-image-light: none;
-    --text-color-light: #1d1d1f;
-    --text-color-secondary-light: #6e6e73;
-    --accent-color-light: #0056b3;
-    --glass-bg-light: rgba(255, 255, 255, 0.95);
-    --glass-border-light: rgba(0, 0, 0, 0.05);
-    --shadow-color-light: rgba(0, 0, 0, 0.05);
-
-    /* Dark Mode Palette */
-    --bg-color-dark: #121212;
-    --bg-image-dark: linear-gradient(120deg, #1a1a1a 0%, #121212 100%);
-    --text-color-dark: #f5f5f7;
-    --text-color-secondary-dark: #8e8e93;
-    --accent-color-dark: #1A6DBF;
-    --glass-bg-dark: rgba(30, 30, 30, 0.9);
-    --glass-border-dark: rgba(255, 255, 255, 0.1);
-    --shadow-color-dark: rgba(0, 0, 0, 0.3);
-
-    /* Universal Variables */
-    --radius-2xl: 1.5rem;
-    --radius-full: 9999px;
-    --shadow-sm: 0 1px 2px var(--shadow-color);
-    --shadow-md: 0 4px 6px var(--shadow-color);
-    --transition-fluid: 0.3s ease;
-
-    /* Active Theme Variables */
-    --bg-color: var(--bg-color-light);
-    --bg-image: var(--bg-image-light);
-    --text-color: var(--text-color-light);
-    --text-color-secondary: var(--text-color-secondary-light);
-    --accent-color: var(--accent-color-light);
-    --glass-bg: var(--glass-bg-light);
-    --glass-border: var(--glass-border-light);
-    --shadow-color: var(--shadow-color-light);
-
-    --background: #f2f4f7;
-    --foreground: #1d1d1f;
+:root.dark {
+  color-scheme: dark;
+  --bg-color: #0e0e20;
+  --bg-image: radial-gradient(ellipse 70% 620px at 12% 0%, #252049, transparent),
+              radial-gradient(ellipse 60% 580px at 96% 8%, #122d49, transparent);
+  --sky: url("/midnight.webp?v=summer");
+  --sky-mobile: url("/midnight-mobile.webp?v=summer");
+  --text-color: #f6f5ff;
+  --text-color-secondary: #bebede;
+  --accent-color: #bbaaff;
+  --accent-color-rgb: 187, 170, 255;
+  --glass-hover: #38375e;
+  --glass-bg: rgb(38 38 68 / 86%);
+  --glass-border: rgb(199 201 255 / 16%);
+  --surface: #201f39;
+  --shadow-color: rgb(1 1 14 / 30%);
+  --glass-fill: linear-gradient(125deg, #45436ac9, #262441a1 52%, #232c51c9);
+  --rim: #d3dcff42;
+  --shine: #dceaff35;
+  --lens-fill: linear-gradient(112deg, #5532c0, #7044e6 48%, #3867dc);
+  --ink: linear-gradient(110deg, #e6deff, #c6aaff 45%, #97c4ff 80%, #71f5f9);
 }
 
 body {
-    --bg-color: var(--bg-color-light);
-    --bg-image: var(--bg-image-light);
-    --text-color: var(--text-color-light);
-    --text-color-secondary: var(--text-color-secondary-light);
-    --accent-color: var(--accent-color-light);
-    --glass-bg: var(--glass-bg-light);
-    --glass-border: var(--glass-border-light);
-    --shadow-color: var(--shadow-color-light);
-
-    background-color: var(--bg-color);
-    background-image: var(--bg-image);
-    color: var(--text-color);
-    font-family: var(--font-family-system);
-
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: none;
-}
-
-body.dark,
-.dark body {
-    --bg-color: var(--bg-color-dark);
-    --bg-image: var(--bg-image-dark);
-    --text-color: var(--text-color-dark);
-    --text-color-secondary: var(--text-color-secondary-dark);
-    --accent-color: var(--accent-color-dark);
-    --glass-bg: var(--glass-bg-dark);
-    --glass-border: var(--glass-border-dark);
-    --shadow-color: var(--shadow-color-dark);
-
-    --background: #121212;
-    --foreground: #f5f5f7;
+  --background: var(--bg-color);
+  --foreground: var(--text-color);
+  --text-secondary: var(--text-color-secondary);
+  --text-tertiary: var(--text-color-secondary);
+  --shadow-sm: 0 2px 5px var(--shadow-color);
+  --shadow-md: 0 10px 28px var(--shadow-color);
+  --glass-shadow: inset 0 1px 1px var(--shine), inset 0 -1px 2px #716bca21,
+                  0 6px 22px var(--shadow-color), 0 1px 3px #4e47a40c;
+  min-height: 100vh;
+  background: var(--bg-image) no-repeat, var(--bg-color);
+  color: var(--text-color);
+  font-family: var(--font-family-system);
+  overscroll-behavior-y: none;
 }

@@ -19,7 +19,7 @@ export function DesktopProgressBar({
     onProgressTouchStart
 }: DesktopProgressBarProps) {
     return (
-        <div className="px-4 pb-1">
+        <div className="playback-seek">
             <div
                 ref={progressBarRef}
                 className="slider-track cursor-pointer"

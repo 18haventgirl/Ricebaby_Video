@@ -14,11 +14,11 @@ import {
 import {
     SortableContext,
     sortableKeyboardCoordinates,
-    horizontalListSortingStrategy,
+    rectSortingStrategy,
 } from '@dnd-kit/sortable';
 import { SortableTag, Tag } from './SortableTag';
 import { useState, useRef, useEffect } from 'react';
-import { Icons } from '@/components/ui/Icon';
+import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 
 interface RecommendTagConfig {
     label: string;
@@ -63,38 +63,43 @@ export function TagList({
         })
     );
 
-    // Auto-scroll to end when new tag is added
+    const [edges, setEdges] = useState({ left: false, right: false });
     useEffect(() => {
-        if (justAddedTag && scrollContainerRef.current) {
-            scrollContainerRef.current.scrollTo({
-                left: scrollContainerRef.current.scrollWidth,
-                behavior: 'smooth',
-            });
+        const track = scrollContainerRef.current;
+        if (!track) return;
+        const measure = () => {
+            const left = track.scrollLeft > 1;
+            const right = track.scrollWidth - track.clientWidth - track.scrollLeft > 1;
+            setEdges(old => old.left === left && old.right === right ? old : { left, right });
+        };
+        const observer = new ResizeObserver(measure);
+        observer.observe(track);
+        track.addEventListener("scroll", measure);
+        measure();
+        return () => { observer.disconnect(); track.removeEventListener("scroll", measure); };
+    }, [tags, showTagManager, recommendTag?.label]);
+
+    useEffect(() => {
+        const track = scrollContainerRef.current;
+        if (!track) return;
+        if (justAddedTag) {
+            track.lastElementChild?.scrollIntoView({ block: "nearest", inline: "nearest" });
             onJustAddedTagHandled();
-        }
-    }, [justAddedTag, onJustAddedTagHandled]);
-
-    // Handle horizontal scroll with mouse wheel
-    useEffect(() => {
-        const container = scrollContainerRef.current;
-        if (!container) return;
-
-        const handleWheel = (e: WheelEvent) => {
-            // Check if it's a vertical scroll (mostly deltaY) and negligible horizontal scroll
-            if (e.deltaY !== 0 && Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
-                e.preventDefault();
-                container.scrollLeft += e.deltaY;
+        } else if (!showTagManager) {
+            const selected = track.querySelector<HTMLElement>('[aria-pressed="true"]');
+            if (selected) {
+                const x = selected.getBoundingClientRect().left - track.getBoundingClientRect().left;
+                if (x < 34 || x + selected.offsetWidth > track.clientWidth - 34) {
+                    track.scrollLeft += x - (track.clientWidth - selected.offsetWidth) / 2;
+                }
             }
-        };
+        }
+    }, [selectedTag, showTagManager, justAddedTag, onJustAddedTagHandled]);
 
-        // Add passive: false to allow preventDefault
-        container.addEventListener('wheel', handleWheel, { passive: false });
-
-        return () => {
-            container.removeEventListener('wheel', handleWheel);
-        };
-    }, []);
-
+    function scroll(direction: number) {
+        const track = scrollContainerRef.current;
+        if (track) track.scrollBy({ left: direction * track.clientWidth * .8 });
+    }
     const handleDragStart = (event: DragStartEvent) => {
         setActiveId(event.active.id as string);
     };
@@ -112,32 +117,23 @@ export function TagList({
             collisionDetection={closestCenter}
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
+            onDragCancel={() => setActiveId(null)}
         >
-            <div
-                ref={scrollContainerRef}
-                className="mb-8 flex items-center gap-3 overflow-x-auto pb-3 pt-2 px-1 scrollbar-hide"
-            >
-                {/* Recommendation Tag — non-draggable, rendered before sortable tags */}
-                {recommendTag && (
-                    <div className="relative flex-shrink-0">
-                        <button
-                            onClick={recommendTag.onSelect}
-                            className={`
-                                px-6 py-2.5 text-sm font-semibold transition-all whitespace-nowrap rounded-[var(--radius-full)] cursor-pointer select-none flex items-center gap-1.5
-                                ${recommendTag.isSelected
-                                    ? 'bg-[var(--accent-color)] text-white shadow-md scale-105'
-                                    : 'bg-[var(--glass-bg)] backdrop-blur-xl text-[var(--text-color)] border border-[var(--glass-border)] hover:border-[var(--accent-color)] hover:scale-105'
-                                }
-                            `}
-                        >
-                            <Icons.Sparkles size={14} />
-                            {recommendTag.label}
-                        </button>
-                    </div>
+            <div className="tag-strip">
+              {edges.left && !showTagManager && (
+                <button className="tag-step prev" aria-label="向左滚动标签" onClick={() => scroll(-1)}><ChevronLeft size={19} /></button>
+              )}
+              <div ref={scrollContainerRef} className="tag-track scrollbar-hide"
+                data-prev={edges.left && !showTagManager} data-next={edges.right && !showTagManager}
+                role="group" aria-label="标签">
+                {recommendTag && !showTagManager && (
+                    <button onClick={recommendTag.onSelect} className="tag" aria-pressed={recommendTag.isSelected} data-focusable>
+                        <Sparkles size={16} />{recommendTag.label}
+                    </button>
                 )}
                 <SortableContext
                     items={tags.map((t) => t.id)}
-                    strategy={horizontalListSortingStrategy}
+                    strategy={rectSortingStrategy}
                 >
                     {tags.map((tag) => (
                         <SortableTag
@@ -147,15 +143,20 @@ export function TagList({
                             showTagManager={showTagManager}
                             onTagSelect={onTagSelect}
                             onTagDelete={onTagDelete}
+                            canDelete={tags.length > 1}
                         />
                     ))}
                 </SortableContext>
+              </div>
+              {edges.right && !showTagManager && (
+                <button className="tag-step next" aria-label="向右滚动标签" onClick={() => scroll(1)}><ChevronRight size={19} /></button>
+              )}
             </div>
 
             <DragOverlay>
                 {activeId && activeTag ? (
-                    <div className="relative flex-shrink-0 animate-jiggle">
-                        <button className="px-6 py-2.5 text-sm font-semibold whitespace-nowrap rounded-[var(--radius-full)] bg-[var(--accent-color)] text-white shadow-xl scale-110 cursor-grabbing border border-transparent">
+                    <div className="relative flex-shrink-0">
+                        <button className="glass-pill lens">
                             {activeTag.label}
                         </button>
                     </div>

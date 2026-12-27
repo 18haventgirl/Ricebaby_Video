@@ -1,4 +1,9 @@
+import { userSourcesStore } from '@/lib/store/user-sources-store';
+
 export function getSourceName(sourceId: string): string {
+  if (sourceId?.startsWith('user-')) {
+    return userSourcesStore.getSources().find(source => source.id === sourceId)?.name || sourceId;
+  }
   const sourceNames: Record<string, string> = {
     'zuida': '最大资源',
     'wujin': '无尽资源',

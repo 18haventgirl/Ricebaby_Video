@@ -66,7 +66,7 @@ export function DesktopVideoPlayer({
   }, [videoResolution, onResolutionDetected]);
 
   // Danmaku
-  const { danmakuEnabled, setDanmakuEnabled, comments: danmakuComments } = useDanmaku({
+  const { danmakuEnabled, comments: danmakuComments } = useDanmaku({
     videoTitle,
     episodeName,
     episodeIndex: currentEpisodeIndex,
@@ -113,6 +113,7 @@ export function DesktopVideoPlayer({
   const {
     videoRef,
     containerRef,
+    moreMenuTimeoutRef,
   } = refs;
 
   const {
@@ -124,8 +125,6 @@ export function DesktopVideoPlayer({
   const {
     setShowControls,
     setIsLoading,
-    setCurrentTime,
-    setDuration,
   } = actions;
 
   // Reset loading state and show spinner when source changes
@@ -147,7 +146,7 @@ export function DesktopVideoPlayer({
   });
 
   // Auto-skip intro/outro and auto-next episode
-  const { isOutroActive, isTransitioningToNextEpisode } = useAutoSkip({
+  const { isTransitioningToNextEpisode } = useAutoSkip({
     videoRef,
     currentTime,
     duration,
@@ -228,11 +227,9 @@ export function DesktopVideoPlayer({
             onError={handleVideoError}
             onWaiting={() => setIsLoading(true)}
             onCanPlay={() => setIsLoading(false)}
-            onClick={!isMobile ? (e) => {
-              togglePlay();
-            } : undefined}
+            onClick={!isMobile ? togglePlay : undefined}
             onTouchStart={isMobile ? handleTap : undefined}
-            {...({ 'webkit-playsinline': 'true' } as any)} // Legacy iOS support
+            webkit-playsinline="true" // Legacy iOS support
           />
 
           {/* Danmaku Canvas */}
@@ -247,7 +244,7 @@ export function DesktopVideoPlayer({
 
           {/* Video Resolution Badge - follows controls bar visibility */}
           {videoResolution && (
-            <div className={`absolute top-3 left-3 z-20 pointer-events-none transition-opacity duration-300 ${data.showControls ? 'opacity-80' : 'opacity-0'}`}>
+            <div className={`playback-resolution absolute z-20 pointer-events-none transition-opacity duration-300 ${data.showControls ? 'opacity-80' : 'opacity-0'}`}>
               <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold text-white ${videoResolution.color}`}>
                 {videoResolution.label}
                 <span className="font-normal opacity-80">{videoResolution.width}x{videoResolution.height}</span>
@@ -269,18 +266,18 @@ export function DesktopVideoPlayer({
             isProxied={src.includes('/api/proxy')}
             onToggleMoreMenu={() => actions.setShowMoreMenu(!data.showMoreMenu)}
             onMoreMenuMouseEnter={() => {
-              if (refs.moreMenuTimeoutRef.current) {
-                clearTimeout(refs.moreMenuTimeoutRef.current);
-                refs.moreMenuTimeoutRef.current = null;
+              if (moreMenuTimeoutRef.current) {
+                clearTimeout(moreMenuTimeoutRef.current);
+                moreMenuTimeoutRef.current = null;
               }
             }}
             onMoreMenuMouseLeave={() => {
-              if (refs.moreMenuTimeoutRef.current) {
-                clearTimeout(refs.moreMenuTimeoutRef.current);
+              if (moreMenuTimeoutRef.current) {
+                clearTimeout(moreMenuTimeoutRef.current);
               }
-              refs.moreMenuTimeoutRef.current = setTimeout(() => {
+              moreMenuTimeoutRef.current = setTimeout(() => {
                 actions.setShowMoreMenu(false);
-                refs.moreMenuTimeoutRef.current = null;
+                moreMenuTimeoutRef.current = null;
               }, 800); // Increased timeout for better stability
             }}
             onCopyLink={logic.handleCopyLink}

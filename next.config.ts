@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   // Performance optimizations
   reactStrictMode: true,
   poweredByHeader: false,
+  // Keep the development overlay clear of the mobile navigation dock.
+  devIndicators: false,
 
   // Compiler optimizations
   compiler: {

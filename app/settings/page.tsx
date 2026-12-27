@@ -72,7 +72,7 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-color)] bg-[image:var(--bg-image)] bg-fixed">
-      <div className="container mx-auto px-4 py-8 max-w-4xl space-y-8">
+      <div className="settings-content">
         {/* Header */}
         <SettingsHeader />
 
@@ -81,42 +81,46 @@ export default function SettingsPage() {
 
         {/* Player Settings */}
         <PermissionGate permission="player_settings">
-          <PlayerSettings
-            fullscreenType={fullscreenType}
-            onFullscreenTypeChange={handleFullscreenTypeChange}
-            proxyMode={proxyMode}
-            onProxyModeChange={handleProxyModeChange}
-            danmakuApiUrl={danmakuApiUrl}
-            onDanmakuApiUrlChange={handleDanmakuApiUrlChange}
-            danmakuOpacity={danmakuOpacity}
-            onDanmakuOpacityChange={handleDanmakuOpacityChange}
-            danmakuFontSize={danmakuFontSize}
-            onDanmakuFontSizeChange={handleDanmakuFontSizeChange}
-            danmakuDisplayArea={danmakuDisplayArea}
-            onDanmakuDisplayAreaChange={handleDanmakuDisplayAreaChange}
-            showDanmakuApi={hasPermission('danmaku_api')}
-          />
+          <div id="player">
+            <PlayerSettings
+              fullscreenType={fullscreenType}
+              onFullscreenTypeChange={handleFullscreenTypeChange}
+              proxyMode={proxyMode}
+              onProxyModeChange={handleProxyModeChange}
+              danmakuApiUrl={danmakuApiUrl}
+              onDanmakuApiUrlChange={handleDanmakuApiUrlChange}
+              danmakuOpacity={danmakuOpacity}
+              onDanmakuOpacityChange={handleDanmakuOpacityChange}
+              danmakuFontSize={danmakuFontSize}
+              onDanmakuFontSizeChange={handleDanmakuFontSizeChange}
+              danmakuDisplayArea={danmakuDisplayArea}
+              onDanmakuDisplayAreaChange={handleDanmakuDisplayAreaChange}
+              showDanmakuApi={hasPermission('danmaku_api')}
+            />
+          </div>
         </PermissionGate>
 
         {/* Display Settings */}
-        <DisplaySettings
-          realtimeLatency={realtimeLatency}
-          searchDisplayMode={searchDisplayMode}
-          rememberScrollPosition={rememberScrollPosition}
-          onRealtimeLatencyChange={handleRealtimeLatencyChange}
-          onSearchDisplayModeChange={handleSearchDisplayModeChange}
-          onRememberScrollPositionChange={handleRememberScrollPositionChange}
-          locale={locale}
-          onLocaleChange={handleLocaleChange}
-          blockedCategories={blockedCategories}
-          onBlockedCategoriesChange={handleBlockedCategoriesChange}
-        />
+        <div id="display">
+          <DisplaySettings
+            realtimeLatency={realtimeLatency}
+            searchDisplayMode={searchDisplayMode}
+            rememberScrollPosition={rememberScrollPosition}
+            onRealtimeLatencyChange={handleRealtimeLatencyChange}
+            onSearchDisplayModeChange={handleSearchDisplayModeChange}
+            onRememberScrollPositionChange={handleRememberScrollPositionChange}
+            locale={locale}
+            onLocaleChange={handleLocaleChange}
+            blockedCategories={blockedCategories}
+            onBlockedCategoriesChange={handleBlockedCategoriesChange}
+          />
+        </div>
 
         {/* Per-User Source Settings (visible to all logged-in users) */}
-        <UserSourceSettings />
+        <div id="sources"><UserSourceSettings /></div>
 
         {/* Per-User Danmaku Settings (visible to all logged-in users) */}
-        <UserDanmakuSettings />
+        <div id="danmaku"><UserDanmakuSettings /></div>
 
         {/* Source Management */}
         <PermissionGate permission="source_management">
@@ -140,11 +144,13 @@ export default function SettingsPage() {
 
         {/* Data Management */}
         <PermissionGate permission="data_management">
-          <DataSettings
-            onExport={() => setIsExportModalOpen(true)}
-            onImport={() => setIsImportModalOpen(true)}
-            onReset={() => setIsResetDialogOpen(true)}
-          />
+          <div id="data">
+            <DataSettings
+              onExport={() => setIsExportModalOpen(true)}
+              onImport={() => setIsImportModalOpen(true)}
+              onReset={() => setIsResetDialogOpen(true)}
+            />
+          </div>
         </PermissionGate>
       </div>
 

@@ -4,8 +4,6 @@ import { Suspense, useMemo } from 'react';
 import { SearchForm } from '@/components/search/SearchForm';
 import { NoResults } from '@/components/search/NoResults';
 import { PopularFeatures } from '@/components/home/PopularFeatures';
-import { WatchHistorySidebar } from '@/components/history/WatchHistorySidebar';
-import { FavoritesSidebar } from '@/components/favorites/FavoritesSidebar';
 import { Navbar } from '@/components/layout/Navbar';
 import { SearchResults } from '@/components/home/SearchResults';
 import { useHomePage } from '@/lib/hooks/useHomePage';
@@ -15,6 +13,7 @@ function HomePage() {
   const {
     query,
     hasSearched,
+    noSources,
     loading,
     results,
     availableSources,
@@ -37,42 +36,19 @@ function HomePage() {
   });
 
   return (
-    <div className="min-h-screen relative overflow-hidden">
-      {/* Homepage Background Board */}
-      <div
-        className="absolute inset-0 -z-10"
-        style={{
-          backgroundImage: "url('/home-bg.jpg')",
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat',
-        }}
-      />
-      <div className="absolute inset-0 -z-10 bg-black/20 backdrop-blur-md" />
-      {/* Glass Navbar */}
+    <div className="discovery" data-browsing={!hasSearched && !loading}>
       <Navbar onReset={handleReset} />
-
-      {/* Search Form - Separate from navbar */}
-      <div className="max-w-7xl mx-auto px-4 mt-6 mb-8 relative" style={{
-        transform: 'translate3d(0, 0, 0)',
-        zIndex: 1000
-      }}>
+      <main className="site-width">
         <SearchForm
           onSearch={handleSearch}
           onClear={handleReset}
           onCancelSearch={handleCancelSearch}
           isLoading={loading}
           initialQuery={query}
-          currentSource=""
           checkedSources={completedSources}
           totalSources={totalSources}
         />
-      </div>
-
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
-        {/* Results Section */}
-        {(results.length >= 1 || (!loading && results.length > 0)) && (
+        {results.length > 0 && (
           <SearchResults
             results={results}
             availableSources={availableSources}
@@ -80,25 +56,11 @@ function HomePage() {
             latencies={latencies}
           />
         )}
-
-        {/* Popular Features - Homepage */}
-        {!loading && !hasSearched && (
-          <>
-            <PopularFeatures onSearch={handleSearch} />
-          </>
-        )}
-
-        {/* No Results */}
+        {!loading && !hasSearched && <PopularFeatures onSearch={handleSearch} />}
         {!loading && hasSearched && results.length === 0 && (
-          <NoResults onReset={handleReset} />
+          <NoResults onReset={handleReset} noSources={noSources} />
         )}
       </main>
-
-      {/* Favorites Sidebar - Left */}
-      <FavoritesSidebar />
-
-      {/* Watch History Sidebar - Right */}
-      <WatchHistorySidebar />
     </div>
   );
 }

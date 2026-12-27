@@ -4,7 +4,7 @@
  * IPTV Page - Live TV channel viewer with M3U source management
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useIPTVStore } from '@/lib/store/iptv-store';
 import { IPTVSourceManager } from '@/components/iptv/IPTVSourceManager';
 import { IPTVChannelGrid } from '@/components/iptv/IPTVChannelGrid';
@@ -12,15 +12,25 @@ import { IPTVPlayer } from '@/components/iptv/IPTVPlayer';
 import { Icons } from '@/components/ui/Icon';
 import { hasPermission, getSession } from '@/lib/store/auth-store';
 import Link from 'next/link';
+import { Navbar } from '@/components/layout/Navbar';
 import type { M3UChannel } from '@/lib/utils/m3u-parser';
 
 export default function IPTVPage() {
-  const { sources, cachedChannels, cachedGroups, cachedChannelsBySource, refreshSources, isLoading, lastRefreshed } = useIPTVStore();
+  const { sources, cachedChannels, cachedGroups, cachedChannelsBySource, refreshSources, isLoading } = useIPTVStore();
   const [activeChannel, setActiveChannel] = useState<M3UChannel | null>(null);
   const [showManager, setShowManager] = useState(false);
 
   const canManageSources = hasPermission('source_management');
   const canAccessIPTV = hasPermission('iptv_access');
+
+  const refreshed = useRef(false);
+  // A failed or empty playlist should not trigger a request loop.
+  useEffect(() => {
+    if (!refreshed.current && canAccessIPTV && sources.length > 0 && cachedChannels.length === 0 && !isLoading) {
+      refreshed.current = true;
+      refreshSources();
+    }
+  }, [canAccessIPTV, sources.length, cachedChannels.length, isLoading, refreshSources]);
 
   // If auth is configured and user doesn't have iptv_access, show access denied
   if (!canAccessIPTV && getSession()) {
@@ -36,93 +46,74 @@ export default function IPTVPage() {
     );
   }
 
-  // Auto-refresh on first load if we have sources but no cached channels
-  useEffect(() => {
-    if (sources.length > 0 && cachedChannels.length === 0 && !isLoading) {
-      refreshSources();
-    }
-  }, [sources.length, cachedChannels.length, isLoading, refreshSources]);
-
   return (
-      <div className="min-h-screen bg-[var(--bg-color)] bg-[image:var(--bg-image)] bg-fixed">
-        <div className="container mx-auto px-4 py-8 max-w-7xl">
-          {/* Header */}
-          <div className="bg-[var(--glass-bg)] border border-[var(--glass-border)] rounded-[var(--radius-2xl)] shadow-[var(--shadow-sm)] p-6 mb-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <Link
-                  href="/"
-                  className="w-10 h-10 flex items-center justify-center rounded-[var(--radius-full)] bg-[var(--glass-bg)] border border-[var(--glass-border)] text-[var(--text-color)] hover:bg-[color-mix(in_srgb,var(--accent-color)_10%,transparent)] transition-all duration-200 cursor-pointer"
-                  aria-label="返回首页"
-                >
-                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                  </svg>
-                </Link>
-                <div>
-                  <h1 className="text-2xl font-bold text-[var(--text-color)] flex items-center gap-2">
-                    <Icons.TV size={24} className="text-[var(--accent-color)]" />
-                    直播
-                  </h1>
-                  <p className="text-sm text-[var(--text-color-secondary)]">
-                    {cachedChannels.length > 0 ? `${cachedChannels.length} 个频道` : 'IPTV 直播频道'}
-                  </p>
-                </div>
-              </div>
-
-              {canManageSources && (
-                <button
-                  onClick={() => setShowManager(!showManager)}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-[var(--glass-bg)] border border-[var(--glass-border)] rounded-[var(--radius-2xl)] text-sm text-[var(--text-color)] hover:border-[var(--accent-color)]/30 transition-all cursor-pointer"
-                >
-                  <Icons.Settings size={16} />
-                  管理源
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Source Manager (collapsible) */}
-          {showManager && (
-            <div className="bg-[var(--glass-bg)] border border-[var(--glass-border)] rounded-[var(--radius-2xl)] shadow-[var(--shadow-sm)] p-6 mb-6">
-              <IPTVSourceManager />
-            </div>
-          )}
-
-          {/* Loading State */}
-          {isLoading && (
-            <div className="text-center py-16">
-              <div className="w-10 h-10 border-2 border-[var(--accent-color)]/30 border-t-[var(--accent-color)] rounded-full animate-spin mx-auto mb-4" />
-              <p className="text-sm text-[var(--text-color-secondary)]">正在加载频道列表...</p>
-            </div>
-          )}
-
-          {/* Channel Grid */}
-          {!isLoading && (
-            <div className="bg-[var(--glass-bg)] border border-[var(--glass-border)] rounded-[var(--radius-2xl)] shadow-[var(--shadow-sm)] p-6">
-              <IPTVChannelGrid
-                channels={cachedChannels}
-                groups={cachedGroups}
-                onSelect={setActiveChannel}
-                activeChannel={activeChannel}
-                channelsBySource={cachedChannelsBySource}
-                sources={sources}
-              />
-            </div>
+    <div className="min-h-screen">
+      <Navbar page="live" />
+      <main className="site-width live-content">
+        <div className="section-heading">
+          <h1>直播{cachedChannels.length > 0 && <small>{cachedChannels.length} 个频道</small>}</h1>
+          {canManageSources && (sources.length > 0 || showManager) && (
+            <button className="glass-pill" aria-expanded={showManager} onClick={() => setShowManager(!showManager)}>
+              <Icons.Settings size={16} />{showManager ? "完成" : "管理源"}
+            </button>
           )}
         </div>
 
-        {/* Player Overlay */}
-        {activeChannel && (
-          <IPTVPlayer
-            channel={activeChannel}
-            onClose={() => setActiveChannel(null)}
-            channels={cachedChannels}
-            onChannelChange={setActiveChannel}
-            channelsBySource={cachedChannelsBySource}
-            sources={sources}
-          />
+        {/* Source Manager (collapsible) */}
+        {showManager && (
+          <div className="live-panel source-editor">
+            <IPTVSourceManager />
+          </div>
         )}
-      </div>
+
+        {/* Loading State */}
+        {isLoading && (
+          <div className="text-center py-16">
+            <div className="w-10 h-10 border-2 border-[var(--accent-color)]/30 border-t-[var(--accent-color)] rounded-full animate-spin mx-auto mb-4" />
+            <p className="text-sm text-[var(--text-color-secondary)]">正在加载频道列表...</p>
+          </div>
+        )}
+
+        {/* Channel Grid */}
+        {!isLoading && !cachedChannels.length && !showManager && (
+          <section className="live-panel empty-search">
+            <Icons.TV size={42} />
+            <h2>{sources.length ? "暂无可用频道" : "还没有直播频道"}</h2>
+            <p>{!canManageSources ? "请联系管理员检查直播源。" : sources.length
+              ? "检查直播源地址，或刷新频道列表。"
+              : "添加 M3U 或 JSON 播放列表，在这里浏览直播频道。"}</p>
+            {canManageSources && !sources.length && (
+              <button className="glass-pill lens" onClick={() => setShowManager(true)}>
+                <Icons.Plus size={16} />添加直播源
+              </button>
+            )}
+          </section>
+        )}
+        {!isLoading && cachedChannels.length > 0 && (
+          <div className="live-panel">
+            <IPTVChannelGrid
+              channels={cachedChannels}
+              groups={cachedGroups}
+              onSelect={setActiveChannel}
+              activeChannel={activeChannel}
+              channelsBySource={cachedChannelsBySource}
+              sources={sources}
+            />
+          </div>
+        )}
+      </main>
+
+      {/* Player Overlay */}
+      {activeChannel && (
+        <IPTVPlayer
+          channel={activeChannel}
+          onClose={() => setActiveChannel(null)}
+          channels={cachedChannels}
+          onChannelChange={setActiveChannel}
+          channelsBySource={cachedChannelsBySource}
+          sources={sources}
+        />
+      )}
+    </div>
   );
 }

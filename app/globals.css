@@ -7,6 +7,12 @@
 @import './styles/glass.css';
 @import "./styles/video-player.css";
 @import "./styles/search-history.css";
+@import "./styles/shell.css";
+@import "./styles/discover.css";
+@import "./styles/views.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
 @keyframes jiggle {
   0% { transform: rotate(-1deg); }
   50% { transform: rotate(1deg); }
@@ -18,10 +24,10 @@
 }
 
 /* Remove standard arrow for number input */
-.no-spinner::-webkit-inner-spin-button, 
-.no-spinner::-webkit-outer-spin-button { 
-  -webkit-appearance: none; 
-  margin: 0; 
+.no-spinner::-webkit-inner-spin-button,
+.no-spinner::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .no-spinner {

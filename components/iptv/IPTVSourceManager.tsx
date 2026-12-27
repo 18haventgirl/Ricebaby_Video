@@ -23,7 +23,7 @@ export function IPTVSourceManager() {
   const { sources, addSource, removeSource, updateSource, refreshSources, isLoading } = useIPTVStore();
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
-  const [showAdd, setShowAdd] = useState(false);
+  const [showAdd, setShowAdd] = useState(sources.length === 0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editUrl, setEditUrl] = useState('');
@@ -70,22 +70,22 @@ export function IPTVSourceManager() {
         <h3 className="text-sm font-medium text-[var(--text-color)]">
           直播源管理
         </h3>
-        <div className="flex gap-2 flex-wrap">
-          <button
+        <div className="flex gap-2 flex-wrap justify-end">
+          {sources.length > 0 && <button
             onClick={() => refreshSources()}
             disabled={isLoading || sources.length === 0}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[var(--glass-bg)] border border-[var(--glass-border)] rounded-[var(--radius-2xl)] text-[var(--text-color-secondary)] hover:text-[var(--accent-color)] hover:border-[var(--accent-color)]/30 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Icons.RefreshCw size={12} className={isLoading ? 'animate-spin' : ''} />
             刷新
-          </button>
-          <button
-            onClick={() => setShowAdd(!showAdd)}
+          </button>}
+          {!showAdd && <button
+            onClick={() => setShowAdd(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[var(--accent-color)] text-white rounded-[var(--radius-2xl)] hover:opacity-90 transition-all cursor-pointer"
           >
             <Icons.Plus size={12} />
             添加源
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -94,7 +94,8 @@ export function IPTVSourceManager() {
         <div className="p-4 bg-[var(--glass-bg)] border border-[var(--glass-border)] rounded-[var(--radius-2xl)] space-y-3">
           <input
             type="text"
-            placeholder="源名称（如：我的IPTV）"
+            aria-label="直播源名称"
+            placeholder="直播源名称"
             value={name}
             onChange={(e) => setName(e.target.value)}
             {...inputProps}
@@ -102,6 +103,7 @@ export function IPTVSourceManager() {
           />
           <input
             type="text"
+            aria-label="播放列表地址"
             placeholder="M3U / JSON 链接地址"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
@@ -127,7 +129,7 @@ export function IPTVSourceManager() {
       )}
 
       {/* Source List */}
-      {sources.length === 0 ? (
+      {sources.length === 0 ? !showAdd && (
         <div className="text-center py-8 text-sm text-[var(--text-color-secondary)]">
           暂无直播源，请添加 M3U 或 JSON 播放列表链接
         </div>

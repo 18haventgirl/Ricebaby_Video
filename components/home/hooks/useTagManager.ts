@@ -1,158 +1,108 @@
-import { useState, useEffect } from 'react';
-import { DragEndEvent } from '@dnd-kit/core';
+import { useEffect, useState } from 'react';
+import type { DragEndEvent } from '@dnd-kit/core';
 import { arrayMove } from '@dnd-kit/sortable';
+import type { Tag } from '../SortableTag';
 
-const DEFAULT_TAG = { id: 'popular', label: '热门', value: '热门' };
+const DEFAULT_TAG: Tag = { id: 'popular', label: '热门', value: '热门' };
+const TYPE_KEY = 'ricebabyvideo_default_content_type';
+type ContentType = 'movie' | 'tv';
 
-const STORAGE_KEY_PREFIX = 'ricebabyvideo_custom_tags_';
+function readTags(key: string): Tag[] | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    if (Array.isArray(saved) && saved.length && saved.every(t => t?.id && t.label && t.value)) return saved;
+  } catch { /* Discard an unreadable preference, leaving other storage intact. */ }
+  return null;
+}
 
 export function useTagManager() {
-    const [contentType, setContentType] = useState<'movie' | 'tv'>(() => {
-        if (typeof window === 'undefined') return 'movie';
-        const saved = localStorage.getItem('ricebabyvideo_default_content_type');
-        return saved === 'tv' ? 'tv' : 'movie';
-    });
-    const [selectedTag, setSelectedTag] = useState(DEFAULT_TAG.value);
-    const [tags, setTags] = useState<any[]>([]);
-    const [isLoadingTags, setIsLoadingTags] = useState(false);
-    const [newTagInput, setNewTagInput] = useState('');
-    const [showTagManager, setShowTagManager] = useState(false);
-    const [justAddedTag, setJustAddedTag] = useState(false);
+  const [contentType, setType] = useState<ContentType>(() =>
+    typeof window !== 'undefined' && localStorage.getItem(TYPE_KEY) === 'tv' ? 'tv' : 'movie'
+  );
+  const storageKey = 'ricebabyvideo_custom_tags_' + contentType;
+  const [tags, setTags] = useState<Tag[]>(() =>
+    (typeof window !== 'undefined' && readTags(storageKey)) || [DEFAULT_TAG]
+  );
+  const [selectedTag, setSelectedTag] = useState(tags[0].id);
+  const [isLoadingTags, setIsLoadingTags] = useState(false);
+  const [newTagInput, setNewTagInput] = useState('');
+  const [showTagManager, setShowTagManager] = useState(false);
+  const [justAddedTag, setJustAddedTag] = useState(false);
+  const [reload, setReload] = useState(0);
 
-    // Persist content type preference
-    useEffect(() => {
-        localStorage.setItem('ricebabyvideo_default_content_type', contentType);
-    }, [contentType]);
+  function setContentType(next: ContentType) {
+    if (next === contentType) return;
+    const initial = readTags('ricebabyvideo_custom_tags_' + next) || [DEFAULT_TAG];
+    setIsLoadingTags(false);
+    setTags(initial);
+    setSelectedTag(initial[0].id);
+    setType(next);
+    setShowTagManager(false);
+    setNewTagInput('');
+    localStorage.setItem(TYPE_KEY, next);
+  }
 
-    const storageKey = `${STORAGE_KEY_PREFIX}${contentType}`;
+  useEffect(() => {
+    if (readTags(storageKey)) return;
+    const controller = new AbortController();
+    async function fetchTags() {
+      setIsLoadingTags(true);
+      try {
+        const response = await fetch('/api/douban/tags?type=' + contentType, { signal: controller.signal });
+        const data = await response.json();
+        if (!response.ok || !Array.isArray(data.tags) || controller.signal.aborted) return;
+        const labels = new Set<string>([DEFAULT_TAG.label, ...data.tags]);
+        setTags(Array.from(labels, label => label === DEFAULT_TAG.label ? DEFAULT_TAG : {
+          id: 'tag_' + label, label, value: label,
+        }));
+      } catch {
+        // The default tag stays usable even if the category endpoint is down.
+      } finally {
+        if (!controller.signal.aborted) setIsLoadingTags(false);
+      }
+    }
+    fetchTags();
+    return () => controller.abort();
+  }, [contentType, storageKey, reload]);
 
-    // Load custom tags or fetch from Douban
-    useEffect(() => {
-        const loadTags = async () => {
-            const saved = localStorage.getItem(storageKey);
-            if (saved) {
-                try {
-                    setTags(JSON.parse(saved));
-                    return;
-                } catch (e) {
-                    console.error('Failed to parse saved tags', e);
-                }
-            }
+  function saveTags(next: Tag[]) {
+    setTags(next);
+    localStorage.setItem(storageKey, JSON.stringify(next));
+  }
 
-            // If no saved tags, fetch from Douban
-            setIsLoadingTags(true);
-            try {
-                const response = await fetch(`/api/douban/tags?type=${contentType}`);
-                const data = await response.json();
-                if (data.tags && Array.isArray(data.tags)) {
-                    const mappedTags = data.tags.map((label: string) => ({
-                        id: label === '热门' ? 'popular' : `tag_${label}`,
-                        label,
-                        value: label,
-                    }));
+  function handleAddTag() {
+    const label = newTagInput.trim();
+    if (!label || tags.some(t => t.label === label)) return;
+    saveTags([...tags, { id: 'custom_' + Date.now(), label, value: label }]);
+    setNewTagInput('');
+    setJustAddedTag(true);
+  }
 
-                    // If "热门" isn't in the list, add it to the front
-                    if (!mappedTags.some((t: any) => t.value === '热门')) {
-                        mappedTags.unshift(DEFAULT_TAG);
-                    }
+  function handleDeleteTag(id: string) {
+    if (tags.length <= 1) return;
+    const next = tags.filter(t => t.id !== id);
+    saveTags(next);
+    if (selectedTag === id) setSelectedTag(next[0].id);
+  }
 
-                    setTags(mappedTags);
-                    // Also save to localStorage to avoid repeated fetches if desired
-                    // Actually, let's just keep them in memory for now unless they customize
-                } else {
-                    setTags([DEFAULT_TAG]);
-                }
-            } catch (error) {
-                console.error('Fetch tags error:', error);
-                setTags([DEFAULT_TAG]);
-            } finally {
-                setIsLoadingTags(false);
-            }
-        };
+  function handleRestoreDefaults() {
+    localStorage.removeItem(storageKey);
+    setTags([DEFAULT_TAG]);
+    setSelectedTag(DEFAULT_TAG.id);
+    setShowTagManager(false);
+    setNewTagInput('');
+    setReload(n => n + 1);
+  }
 
-        loadTags();
-        setSelectedTag(DEFAULT_TAG.value);
-    }, [contentType, storageKey]);
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    if (over && active.id !== over.id) {
+      saveTags(arrayMove(tags, tags.findIndex(t => t.id === active.id), tags.findIndex(t => t.id === over.id)));
+    }
+  }
 
-    const saveTags = (newTags: any[]) => {
-        setTags(newTags);
-        localStorage.setItem(storageKey, JSON.stringify(newTags));
-    };
-
-    const handleAddTag = () => {
-        if (!newTagInput.trim()) return;
-        const newTag = {
-            id: `custom_${Date.now()}`,
-            label: newTagInput.trim(),
-            value: newTagInput.trim(),
-        };
-        saveTags([...tags, newTag]);
-        setNewTagInput('');
-        setJustAddedTag(true);
-    };
-
-    const handleDeleteTag = (tagId: string) => {
-        saveTags(tags.filter(t => t.id !== tagId));
-        if (selectedTag === tagId) {
-            setSelectedTag('popular');
-        }
-    };
-
-    const handleRestoreDefaults = async () => {
-        localStorage.removeItem(storageKey);
-        // Refresh by re-fetching
-        setIsLoadingTags(true);
-        try {
-            const response = await fetch(`/api/douban/tags?type=${contentType}`);
-            const data = await response.json();
-            if (data.tags && Array.isArray(data.tags)) {
-                const mappedTags = data.tags.map((label: string) => ({
-                    id: label === '热门' ? 'popular' : `tag_${label}`,
-                    label,
-                    value: label,
-                }));
-                if (!mappedTags.some((t: any) => t.value === '热门')) {
-                    mappedTags.unshift(DEFAULT_TAG);
-                }
-                setTags(mappedTags);
-            } else {
-                setTags([DEFAULT_TAG]);
-            }
-        } catch (error) {
-            setTags([DEFAULT_TAG]);
-        } finally {
-            setIsLoadingTags(false);
-        }
-        setSelectedTag(DEFAULT_TAG.value);
-        setShowTagManager(false);
-    };
-
-    const handleDragEnd = (event: DragEndEvent) => {
-        const { active, over } = event;
-
-        if (over && active.id !== over.id) {
-            const oldIndex = tags.findIndex((tag) => tag.id === active.id);
-            const newIndex = tags.findIndex((tag) => tag.id === over.id);
-            saveTags(arrayMove(tags, oldIndex, newIndex));
-        }
-    };
-
-    return {
-        tags,
-        selectedTag,
-        contentType,
-        newTagInput,
-        showTagManager,
-        justAddedTag,
-        isLoadingTags,
-        setContentType,
-        setSelectedTag,
-        setNewTagInput,
-        setShowTagManager,
-        setJustAddedTag,
-        handleAddTag,
-        handleDeleteTag,
-        handleRestoreDefaults,
-        handleDragEnd,
-    };
+  return {
+    tags, selectedTag, contentType, newTagInput, showTagManager, justAddedTag, isLoadingTags,
+    setContentType, setSelectedTag, setNewTagInput, setShowTagManager, setJustAddedTag,
+    handleAddTag, handleDeleteTag, handleRestoreDefaults, handleDragEnd,
+  };
 }

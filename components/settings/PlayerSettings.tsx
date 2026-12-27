@@ -48,7 +48,7 @@ export function PlayerSettings({
     showDanmakuApi = true,
 }: PlayerSettingsProps) {
     return (
-        <div className="bg-[var(--glass-bg)] border border-[var(--glass-border)] rounded-[var(--radius-2xl)] shadow-[var(--shadow-sm)] p-6 mb-6">
+        <div className="settings-panel">
             <h2 className="text-xl font-semibold text-[var(--text-color)] mb-4">播放器设置</h2>
 
             <div className="space-y-6">
@@ -59,10 +59,22 @@ export function PlayerSettings({
                         默认全屏方式
                     </h3>
                     <p className="text-sm text-[var(--text-color-secondary)] mb-4">
-                        选择在桌面端点击播放器全屏按钮时的行为
+                        选择桌面端播放器的全屏方式
                     </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <button
+                            aria-pressed={fullscreenType === 'auto'}
+                            onClick={() => onFullscreenTypeChange('auto')}
+                            className={`px-4 py-3 rounded-[var(--radius-2xl)] border text-left font-medium transition-all duration-200 cursor-pointer ${fullscreenType === 'auto'
+                                ? 'bg-[var(--accent-color)] border-[var(--accent-color)] text-white shadow-[0_4px_12px_rgba(var(--accent-color-rgb),0.3)]'
+                                : 'bg-[var(--glass-bg)] border-[var(--glass-border)] text-[var(--text-color)] hover:bg-[color-mix(in_srgb,var(--accent-color)_10%,transparent)]'
+                                }`}
+                        >
+                            <div className="font-semibold">自动选择</div>
+                            <div className="text-sm opacity-80 mt-1">按设备支持的方式全屏</div>
+                        </button>
+                        <button
+                            aria-pressed={fullscreenType === 'native'}
                             onClick={() => onFullscreenTypeChange('native')}
                             className={`px-4 py-3 rounded-[var(--radius-2xl)] border text-left font-medium transition-all duration-200 cursor-pointer ${fullscreenType === 'native'
                                 ? 'bg-[var(--accent-color)] border-[var(--accent-color)] text-white shadow-[0_4px_12px_rgba(var(--accent-color-rgb),0.3)]'
@@ -73,6 +85,7 @@ export function PlayerSettings({
                             <div className="text-sm opacity-80 mt-1">进入浏览器原生全屏状态</div>
                         </button>
                         <button
+                            aria-pressed={fullscreenType === 'window'}
                             onClick={() => onFullscreenTypeChange('window')}
                             className={`px-4 py-3 rounded-[var(--radius-2xl)] border text-left font-medium transition-all duration-200 cursor-pointer ${fullscreenType === 'window'
                                 ? 'bg-[var(--accent-color)] border-[var(--accent-color)] text-white shadow-[0_4px_12px_rgba(var(--accent-color-rgb),0.3)]'
@@ -98,6 +111,7 @@ export function PlayerSettings({
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <button
+                            aria-pressed={proxyMode === 'retry'}
                             onClick={() => onProxyModeChange('retry')}
                             className={`px-4 py-3 rounded-[var(--radius-2xl)] border text-left font-medium transition-all duration-200 cursor-pointer ${proxyMode === 'retry'
                                 ? 'bg-[var(--accent-color)] border-[var(--accent-color)] text-white shadow-[0_4px_12px_rgba(var(--accent-color-rgb),0.3)]'
@@ -108,6 +122,7 @@ export function PlayerSettings({
                             <div className="text-sm opacity-80 mt-1">直连优先，失败时尝试代理</div>
                         </button>
                         <button
+                            aria-pressed={proxyMode === 'none'}
                             onClick={() => onProxyModeChange('none')}
                             className={`px-4 py-3 rounded-[var(--radius-2xl)] border text-left font-medium transition-all duration-200 cursor-pointer ${proxyMode === 'none'
                                 ? 'bg-[var(--accent-color)] border-[var(--accent-color)] text-white shadow-[0_4px_12px_rgba(var(--accent-color-rgb),0.3)]'
@@ -118,6 +133,7 @@ export function PlayerSettings({
                             <div className="text-sm opacity-80 mt-1">不使用代理，失败则报错</div>
                         </button>
                         <button
+                            aria-pressed={proxyMode === 'always'}
                             onClick={() => onProxyModeChange('always')}
                             className={`px-4 py-3 rounded-[var(--radius-2xl)] border text-left font-medium transition-all duration-200 cursor-pointer ${proxyMode === 'always'
                                 ? 'bg-[var(--accent-color)] border-[var(--accent-color)] text-white shadow-[0_4px_12px_rgba(var(--accent-color-rgb),0.3)]'

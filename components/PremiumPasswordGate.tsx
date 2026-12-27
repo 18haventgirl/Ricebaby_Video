@@ -1,13 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Lock } from 'lucide-react';
+import { Brand } from './layout/Brand';
 
 const PREMIUM_UNLOCK_KEY = 'ricebabyvideo-premium-unlocked';
 
 export function PremiumPasswordGate({ children }: { children: React.ReactNode }) {
     const [isLocked, setIsLocked] = useState(true);
-    const [hasPremiumAuth, setHasPremiumAuth] = useState(false);
     const [password, setPassword] = useState('');
     const [error, setError] = useState(false);
     const [isClient, setIsClient] = useState(false);
@@ -26,7 +25,6 @@ export function PremiumPasswordGate({ children }: { children: React.ReactNode })
                 const data = await res.json();
 
                 if (mounted) {
-                    setHasPremiumAuth(data.hasPremiumAuth);
                     // If no premium password configured, allow access
                     setIsLocked(data.hasPremiumAuth && !unlocked);
                     setIsClient(true);
@@ -79,16 +77,14 @@ export function PremiumPasswordGate({ children }: { children: React.ReactNode })
     }
 
     return (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black text-white">
+        <div className="access-view">
             <div className="w-full max-w-md p-4">
                 <form
                     id="premium-password-form"
                     onSubmit={handleUnlock}
-                    className="bg-[var(--glass-bg)] backdrop-blur-[25px] saturate-[180%] border border-[var(--glass-border)] rounded-[var(--radius-2xl)] p-8 shadow-[var(--shadow-md)] flex flex-col items-center gap-6 transition-all duration-[0.4s] cubic-bezier(0.2,0.8,0.2,1)"
+                    className="backdrop-blur-[25px] p-8 flex flex-col items-center gap-6"
                 >
-                    <div className="w-16 h-16 rounded-[var(--radius-full)] bg-amber-500/10 flex items-center justify-center text-amber-500 mb-2 shadow-[var(--shadow-sm)] border border-[var(--glass-border)]">
-                        <Lock size={32} />
-                    </div>
+                    <Brand />
 
                     <div className="text-center space-y-2">
                         <h2 className="text-2xl font-bold">高级内容</h2>
@@ -99,6 +95,9 @@ export function PremiumPasswordGate({ children }: { children: React.ReactNode })
                         <div className="space-y-2">
                             <input
                                 type="password"
+                                aria-label="访问密码"
+                                autoComplete="current-password"
+                                aria-invalid={error}
                                 value={password}
                                 onChange={(e) => {
                                     setPassword(e.target.value);
@@ -106,11 +105,11 @@ export function PremiumPasswordGate({ children }: { children: React.ReactNode })
                                 }}
                                 placeholder="输入高级内容密码..."
                                 className={`w-full px-4 py-3 rounded-[var(--radius-2xl)] bg-[var(--glass-bg)] border ${error ? 'border-red-500' : 'border-[var(--glass-border)]'
-                                    } focus:outline-none focus:border-amber-500 focus:shadow-[0_0_0_3px_rgba(245,158,11,0.3)] transition-all duration-[0.4s] cubic-bezier(0.2,0.8,0.2,1) text-white placeholder-gray-500`}
+                                    } focus:outline-none focus:border-[var(--accent-color)] transition-all duration-[0.4s] cubic-bezier(0.2,0.8,0.2,1) text-[var(--text-color)] placeholder-[var(--text-color-secondary)]`}
                                 autoFocus
                             />
                             {error && (
-                                <p className="text-sm text-red-500 text-center animate-pulse">
+                                <p role="alert" className="text-sm text-red-700 dark:text-red-300 text-center">
                                     密码错误
                                 </p>
                             )}
@@ -119,7 +118,7 @@ export function PremiumPasswordGate({ children }: { children: React.ReactNode })
                         <button
                             type="submit"
                             disabled={isValidating}
-                            className="w-full py-3 px-4 bg-amber-500 text-black font-bold rounded-[var(--radius-2xl)] hover:translate-y-[-2px] hover:brightness-110 shadow-[var(--shadow-sm)] hover:shadow-[0_4px_8px_var(--shadow-color)] active:translate-y-0 active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="lens w-full py-3 px-4 font-semibold transition-transform disabled:opacity-60"
                         >
                             {isValidating ? '验证中...' : '解锁'}
                         </button>

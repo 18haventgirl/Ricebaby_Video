@@ -5,7 +5,7 @@ import { getSession, setSession } from '@/lib/store/auth-store';
 import { useSubscriptionSync } from '@/lib/hooks/useSubscriptionSync';
 import { settingsStore } from '@/lib/store/settings-store';
 import { useIPTVStore } from '@/lib/store/iptv-store';
-import { Lock } from 'lucide-react';
+import { Brand } from './layout/Brand';
 
 /**
  * Sync IPTV sources from environment variable.
@@ -21,7 +21,7 @@ function syncIPTVSources(rawValue: string) {
     try {
         const parsed = JSON.parse(rawValue);
         if (Array.isArray(parsed)) {
-            entries = parsed.filter((item: any) => item && typeof item.url === 'string');
+            entries = parsed.filter((item: { url?: unknown }) => item && typeof item.url === 'string');
         }
     } catch {
         // Try comma-separated URLs
@@ -67,7 +67,6 @@ export function PasswordGate({ children, hasAuth: initialHasAuth }: { children: 
     const [password, setPassword] = useState('');
     const [error, setError] = useState(false);
     const [isClient, setIsClient] = useState(false);
-    const [hasAuth, setHasAuth] = useState(initialHasAuth);
     const [persistSession, setPersistSession] = useState(true);
     const [isValidating, setIsValidating] = useState(false);
 
@@ -94,7 +93,6 @@ export function PasswordGate({ children, hasAuth: initialHasAuth }: { children: 
                 const data = await res.json();
 
                 if (mounted) {
-                    setHasAuth(data.hasAuth);
                     setPersistSession(data.persistSession);
 
                     // Sync subscriptions
@@ -169,19 +167,17 @@ export function PasswordGate({ children, hasAuth: initialHasAuth }: { children: 
     }
 
     return (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[var(--bg-color)] bg-[image:var(--bg-image)] text-[var(--text-color)]">
+        <div className="access-view">
             <div className="w-full max-w-md p-4">
                 <form
                     id="password-form"
                     onSubmit={handleUnlock}
-                    className="bg-[var(--glass-bg)] backdrop-blur-[25px] saturate-[180%] border border-[var(--glass-border)] rounded-[var(--radius-2xl)] p-8 shadow-[var(--shadow-md)] flex flex-col items-center gap-6 transition-all duration-[0.4s] cubic-bezier(0.2,0.8,0.2,1)"
+                    className="backdrop-blur-[25px] p-8 flex flex-col items-center gap-6"
                 >
-                    <div className="w-16 h-16 rounded-[var(--radius-full)] bg-[var(--accent-color)]/10 flex items-center justify-center text-[var(--accent-color)] mb-2 shadow-[var(--shadow-sm)] border border-[var(--glass-border)]">
-                        <Lock size={32} />
-                    </div>
+                    <Brand />
 
                     <div className="text-center space-y-2">
-                        <h2 className="text-2xl font-bold">访问受限</h2>
+                        <h2 className="text-2xl font-bold">登录</h2>
                         <p className="text-[var(--text-color-secondary)]">请输入访问密码以继续</p>
                     </div>
 
@@ -189,6 +185,9 @@ export function PasswordGate({ children, hasAuth: initialHasAuth }: { children: 
                         <div className="space-y-2">
                             <input
                                 type="password"
+                                aria-label="访问密码"
+                                autoComplete="current-password"
+                                aria-invalid={error}
                                 value={password}
                                 onChange={(e) => {
                                     setPassword(e.target.value);
@@ -200,7 +199,7 @@ export function PasswordGate({ children, hasAuth: initialHasAuth }: { children: 
                                 autoFocus
                             />
                             {error && (
-                                <p className="text-sm text-red-500 text-center animate-pulse">
+                                <p role="alert" className="text-sm text-red-700 dark:text-red-300 text-center">
                                     密码错误
                                 </p>
                             )}
@@ -209,7 +208,7 @@ export function PasswordGate({ children, hasAuth: initialHasAuth }: { children: 
                         <button
                             type="submit"
                             disabled={isValidating}
-                            className="w-full py-3 px-4 bg-[var(--accent-color)] text-white font-bold rounded-[var(--radius-2xl)] hover:translate-y-[-2px] hover:brightness-110 shadow-[var(--shadow-sm)] hover:shadow-[0_4px_8px_var(--shadow-color)] active:translate-y-0 active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="lens w-full py-3 px-4 font-semibold transition-transform disabled:opacity-60"
                         >
                             {isValidating ? '验证中...' : '登录'}
                         </button>

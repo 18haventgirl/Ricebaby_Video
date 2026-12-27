@@ -1,33 +1,33 @@
 'use client';
 
-import { Icons } from '@/components/ui/Icon';
-
 interface TagInputProps {
     newTagInput: string;
+    duplicate: boolean;
     onNewTagInputChange: (value: string) => void;
     onAddTag: () => void;
 }
 
 export function TagInput({
     newTagInput,
+    duplicate,
     onNewTagInputChange,
     onAddTag,
 }: TagInputProps) {
     return (
-        <div className="mb-6 flex gap-2 flex-wrap">
+        <div className="edit-add">
             <input
                 type="text"
                 value={newTagInput}
                 onChange={(e) => onNewTagInputChange(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && onAddTag()}
-                placeholder="添加自定义标签..."
-                className="flex-1 bg-[var(--glass-bg)] backdrop-blur-xl border border-[var(--glass-border)] text-[var(--text-color)] px-4 py-2 focus:outline-none focus:border-[var(--accent-color)] transition-colors rounded-[var(--radius-2xl)]"
+                onKeyDown={(e) => !e.nativeEvent.isComposing && e.key === 'Enter' && !duplicate && onAddTag()}
+                placeholder="新标签名称" aria-label="新标签名称" maxLength={30}
+                className="glass-input"
             />
             <button
                 onClick={onAddTag}
-                className="px-6 py-2 bg-[var(--accent-color)] text-white font-semibold hover:opacity-90 transition-opacity rounded-[var(--radius-2xl)] cursor-pointer"
+                disabled={duplicate || !newTagInput.trim()} className="glass-pill lens"
             >
-                添加
+                {duplicate ? '已存在' : '添加'}
             </button>
         </div>
     );

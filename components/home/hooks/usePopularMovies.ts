@@ -1,69 +1,71 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { useInfiniteScroll } from '@/lib/hooks/useInfiniteScroll';
 
-interface DoubanMovie {
-    id: string;
-    title: string;
-    cover: string;
-    rate: string;
-    url: string;
+export interface DoubanMovie {
+  id: string;
+  title: string;
+  cover: string;
+  rate: string;
+  url: string;
 }
 
 const PAGE_LIMIT = 20;
 
-export function usePopularMovies(selectedTag: string, tags: any[], contentType: 'movie' | 'tv' = 'movie') {
-    const [movies, setMovies] = useState<DoubanMovie[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [hasMore, setHasMore] = useState(true);
-    const [page, setPage] = useState(0);
+export function usePopularMovies(tag: string, type: 'movie' | 'tv') {
+  const [{ movies, hasMore }, setFeed] = useState<{ movies: DoubanMovie[]; hasMore: boolean }>({ movies: [], hasMore: false });
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [page, setPage] = useState(0);
+  const [attempt, setAttempt] = useState(0);
 
-    const loadMovies = useCallback(async (tag: string, pageStart: number, append = false) => {
-        if (loading) return;
-
-        setLoading(true);
-        try {
-            const tagValue = tags.find(t => t.id === tag)?.value || '热门';
-            const response = await fetch(
-                `/api/douban/recommend?type=${contentType}&tag=${encodeURIComponent(tagValue)}&page_limit=${PAGE_LIMIT}&page_start=${pageStart}`
-            );
-
-            if (!response.ok) throw new Error('Failed to fetch');
-
-            const data = await response.json();
-            const newMovies = data.subjects || [];
-
-            setMovies(prev => append ? [...prev, ...newMovies] : newMovies);
-            setHasMore(newMovies.length === PAGE_LIMIT);
-        } catch (error) {
-            console.error('Failed to load movies:', error);
-            setHasMore(false);
-        } finally {
-            setLoading(false);
-        }
-    }, [loading, tags, contentType]);
-
-    useEffect(() => {
-        setPage(0);
-        setMovies([]);
-        setHasMore(true);
-        loadMovies(selectedTag, 0, false);
-    }, [selectedTag, contentType]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    const { prefetchRef, loadMoreRef } = useInfiniteScroll({
-        hasMore,
-        loading,
-        page,
-        onLoadMore: (nextPage) => {
-            setPage(nextPage);
-            loadMovies(selectedTag, nextPage * PAGE_LIMIT, true);
-        },
+  useEffect(() => {
+    if (!tag) return;
+    const controller = new AbortController();
+    const params = new URLSearchParams({
+      type, tag, page_limit: String(PAGE_LIMIT), page_start: String(page * PAGE_LIMIT),
     });
 
-    return {
-        movies,
-        loading,
-        hasMore,
-        prefetchRef,
-        loadMoreRef,
-    };
+    async function load() {
+      try {
+        const response = await fetch('/api/douban/recommend?' + params, { signal: controller.signal });
+        if (!response.ok) throw new Error('Recommendations unavailable');
+        const data = await response.json();
+        if (!Array.isArray(data.subjects)) throw new Error('Invalid response');
+        if (controller.signal.aborted) return;
+        const batch: DoubanMovie[] = data.subjects;
+        setFeed(({ movies: previous }) => {
+          const seen = new Map(previous.map(movie => [movie.id, movie]));
+          for (const movie of batch) seen.set(movie.id, movie);
+          return {
+            movies: Array.from(seen.values()),
+            hasMore: batch.length === PAGE_LIMIT && seen.size > previous.length,
+          };
+        });
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    load();
+    return () => controller.abort();
+  }, [type, tag, page, attempt]);
+
+  const { prefetchRef, loadMoreRef } = useInfiniteScroll({
+    hasMore: hasMore && !failed,
+    loading,
+    page,
+    onLoadMore: nextPage => {
+      setLoading(true);
+      setPage(nextPage);
+    },
+  });
+
+  function retry() {
+    setLoading(true);
+    setFailed(false);
+    setAttempt(n => n + 1);
+  }
+  return { movies, loading, hasMore, prefetchRef, loadMoreRef, failed, retry };
 }

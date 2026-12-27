@@ -2,25 +2,22 @@
 
 import { Badge } from '@/components/ui/Badge';
 import { Icons } from '@/components/ui/Icon';
-import type { SourceBadge } from '@/lib/types';
 
 interface ResultsHeaderProps {
   loading: boolean;
   resultsCount: number;
-  availableSources: SourceBadge[];
 }
 
 export function ResultsHeader({
   loading,
   resultsCount,
-  availableSources,
 }: ResultsHeaderProps) {
   return (
     <div className="flex flex-col gap-4 mb-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h3 className="text-2xl font-bold text-[var(--text-color)] flex items-center gap-3">
+        <h2 className="text-2xl font-bold text-[var(--text-color)] flex items-center gap-3">
           <span>搜索结果</span>
-        </h3>
+        </h2>
         <div className="flex items-center gap-3">
           {loading && (
             <Badge variant="secondary" className="text-sm">
@@ -31,7 +28,7 @@ export function ResultsHeader({
             </Badge>
           )}
           {!loading && (
-            <Badge variant="primary">{resultsCount} 个视频</Badge>
+            <span className="text-[var(--text-color-secondary)] text-sm">{resultsCount} 个视频</span>
           )}
         </div>
       </div>

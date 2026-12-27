@@ -41,7 +41,7 @@ export const LanguageBadges = memo(function LanguageBadges({
         <div className="flex items-center gap-2 shrink-0 pt-1">
           <Icons.Languages size={16} className="text-[var(--accent-color)]" />
           <span className="text-sm font-semibold text-[var(--text-color)]">
-            语言标签 ({badges.length}):
+            语言
           </span>
         </div>
 

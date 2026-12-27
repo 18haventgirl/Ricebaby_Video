@@ -28,7 +28,6 @@ html {
 *:focus-visible {
     outline: 2px solid var(--accent-color);
     outline-offset: 2px;
-    border-radius: var(--radius-2xl);
 }
 
 button:focus-visible,
@@ -42,14 +41,6 @@ select:focus-visible {
 
 [class*="rounded-full"]:focus-visible {
     border-radius: var(--radius-full);
-}
-
-/* Logo focus - no outline */
-a[aria-label="返回首页"]:focus-visible,
-a[data-focusable]:first-child:focus-visible,
-nav a:first-child:focus-visible {
-    outline: none !important;
-    box-shadow: none !important;
 }
 
 /* Scrollbar Styles */
@@ -141,13 +132,7 @@ img {
     transform: translateZ(0);
 }
 
-body.scrolling * {
-    pointer-events: none !important;
-}
-
-.group:hover img,
-.glass-card,
-nav {
+.glass-card {
     transform: translateZ(0);
     backface-visibility: hidden;
     perspective: 1000px;

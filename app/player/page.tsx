@@ -1,8 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useState, useCallback, useRef } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/Button';
+import { redirect, useSearchParams, useRouter } from 'next/navigation';
 import { VideoPlayer } from '@/components/player/VideoPlayer';
 import { VideoMetadata } from '@/components/player/VideoMetadata';
 import { EpisodeList } from '@/components/player/EpisodeList';
@@ -13,9 +12,8 @@ import type { VideoResolutionInfo } from '@/components/player/hooks/useVideoReso
 import { useResolutionProbe } from '@/lib/hooks/useResolutionProbe';
 import { useVideoPlayer } from '@/lib/hooks/useVideoPlayer';
 import { useHistory } from '@/lib/store/history-store';
-import { FavoritesSidebar } from '@/components/favorites/FavoritesSidebar';
 import { FavoriteButton } from '@/components/favorites/FavoriteButton';
-import { PlayerNavbar } from '@/components/player/PlayerNavbar';
+import { Navbar } from '@/components/layout/Navbar';
 import { settingsStore } from '@/lib/store/settings-store';
 import { premiumModeSettingsStore } from '@/lib/store/premium-mode-settings';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
@@ -45,11 +43,6 @@ function PlayerContent() {
   // Mobile tab state
   const [activeTab, setActiveTab] = useState<'episodes' | 'info'>('episodes');
 
-  // Sync with store changes if any (though usually it's one-way from UI to store)
-  useEffect(() => {
-    setIsReversed(modeStore.getSettings().episodeReverseOrder);
-  }, []);
-
   // Migrate legacy long groupedSources URL to short gs key
   useEffect(() => {
     if (groupedSourcesParam && !gsKey) {
@@ -66,12 +59,11 @@ function PlayerContent() {
         }
       } catch { /* ignore parse errors */ }
     }
-  }, []); // Run once on mount
+  }, [gsKey, groupedSourcesParam, router, searchParams]);
 
   // Redirect if no video ID or source
   if (!videoId || !source) {
-    router.push('/');
-    return null;
+    redirect('/');
   }
 
   // Handle auto-fallback when current source is unavailable (defined later, uses ref)
@@ -139,36 +131,38 @@ function PlayerContent() {
   }, [gsKey, groupedSourcesParam, source, videoId, videoData?.vod_pic, discoveredSources]);
 
   // Wire up the source unavailable handler now that groupedSources is defined
-  sourceUnavailableRef.current = () => {
-    const alternatives = groupedSources.filter(s => s.source !== source);
-    if (alternatives.length === 0) {
-      // No alternatives yet — mark pending so we retry when discovered sources arrive
-      pendingFallbackRef.current = true;
-      return;
-    }
+  useEffect(() => {
+    sourceUnavailableRef.current = () => {
+      const alternatives = groupedSources.filter(s => s.source !== source);
+      if (alternatives.length === 0) {
+        // No alternatives yet — mark pending so we retry when discovered sources arrive
+        pendingFallbackRef.current = true;
+        return;
+      }
 
-    pendingFallbackRef.current = false;
-    const best = [...alternatives].sort((a, b) => {
-      const latA = a.latency ?? Infinity;
-      const latB = b.latency ?? Infinity;
-      return latA - latB;
-    })[0];
+      pendingFallbackRef.current = false;
+      const best = [...alternatives].sort((a, b) => {
+        const latA = a.latency ?? Infinity;
+        const latB = b.latency ?? Infinity;
+        return latA - latB;
+      })[0];
 
-    const params = new URLSearchParams();
-    params.set('id', String(best.id));
-    params.set('source', best.source);
-    params.set('title', title || '');
-    if (episodeParam) params.set('episode', episodeParam);
-    // Use short gs key for grouped sources
-    if (gsKey) {
-      params.set('gs', gsKey);
-    } else if (groupedSources.length > 1) {
-      const newKey = storeGroupedSources(groupedSources);
-      if (newKey) params.set('gs', newKey);
-    }
-    if (isPremium) params.set('premium', '1');
-    router.replace(`/player?${params.toString()}`, { scroll: false });
-  };
+      const params = new URLSearchParams();
+      params.set('id', String(best.id));
+      params.set('source', best.source);
+      params.set('title', title || '');
+      if (episodeParam) params.set('episode', episodeParam);
+      // Use short gs key for grouped sources
+      if (gsKey) {
+        params.set('gs', gsKey);
+      } else if (groupedSources.length > 1) {
+        const newKey = storeGroupedSources(groupedSources);
+        if (newKey) params.set('gs', newKey);
+      }
+      if (isPremium) params.set('premium', '1');
+      router.replace(`/player?${params.toString()}`, { scroll: false });
+    };
+  }, [groupedSources, source, title, episodeParam, gsKey, isPremium, router]);
 
   // Retry pending fallback when discovered sources arrive
   useEffect(() => {
@@ -235,7 +229,7 @@ function PlayerContent() {
               const data = JSON.parse(line.slice(6));
               if (data.type === 'videos' && data.videos) {
                 // Find exact or close title match
-                const match = data.videos.find((v: any) =>
+                const match = data.videos.find((v: { vod_name?: string }) =>
                   v.vod_name?.toLowerCase().trim() === normalizedTitle
                 );
                 if (match) {
@@ -301,7 +295,7 @@ function PlayerContent() {
     }
   }, [videoData, playUrl, videoId, currentEpisode, source, title, addToHistory]);
 
-  const handleEpisodeClick = useCallback((episode: any, index: number) => {
+  const handleEpisodeClick = useCallback((episode: { url: string }, index: number) => {
     setCurrentEpisode(index);
     setPlayUrl(episode.url);
     setVideoError('');
@@ -339,14 +333,14 @@ function PlayerContent() {
     if (nextEpisode) {
       handleEpisodeClick(nextEpisode, nextIndex); // handleEpisodeClick relies on state setters, which are stable
     }
-  }, [videoData, currentEpisode, isReversed, router, searchParams]); // handleEpisodeClick is not memoized, but uses stable hooks setters. wait, handleEpisodeClick is inline too!
+  }, [videoData, currentEpisode, isReversed, handleEpisodeClick]);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-color)]">
+    <div className="min-h-screen">
       {/* Glass Navbar */}
-      <PlayerNavbar isPremium={isPremium} />
+      <Navbar page="player" isPremiumMode={isPremium} />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+      <main className="site-width player-content pb-20">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20">
             <div className="animate-spin rounded-full h-16 w-16 border-4 border-[var(--accent-color)] border-t-transparent mb-4"></div>
@@ -361,7 +355,7 @@ function PlayerContent() {
         ) : (
           <div className="grid lg:grid-cols-3 gap-6">
             {/* Video Player Section */}
-            <div className="lg:col-span-2 space-y-6">
+            <div className="playback-main lg:col-span-2 space-y-6">
               <VideoPlayer
                 playUrl={playUrl}
                 videoId={videoId || undefined}
@@ -386,7 +380,15 @@ function PlayerContent() {
 
               {/* Favorite Button for current video */}
               {videoData && videoId && (
-                <div className="flex items-center gap-3 mt-4">
+                <div className="playing-now">
+                  <div className="min-w-0 lg:hidden">
+                    <h2 className="text-lg font-bold truncate">{videoData.vod_name || title}</h2>
+                    {videoData.episodes && videoData.episodes.length > 1 && (
+                      <p className="text-sm text-[var(--text-color-secondary)] truncate">
+                        {videoData.episodes[currentEpisode]?.name || "第 " + (currentEpisode + 1) + " 集"}
+                      </p>
+                    )}
+                  </div>
                   <FavoriteButton
                     videoId={videoId}
                     source={source}
@@ -397,7 +399,7 @@ function PlayerContent() {
                     size={20}
                     isPremium={isPremium}
                   />
-                  <span className="text-sm text-[var(--text-color-secondary)]">
+                  <span className="hidden lg:inline text-sm text-[var(--text-color-secondary)]">
                     收藏这个视频
                   </span>
                 </div>
@@ -406,7 +408,7 @@ function PlayerContent() {
 
             {/* Sidebar with sticky wrapper */}
             <div className="lg:col-span-1">
-              <div className="lg:sticky lg:top-32 space-y-6">
+              <div className="lg:sticky lg:top-6 space-y-6">
                 {/* Mobile Tabs */}
                 <SegmentedControl
                   options={[
@@ -472,8 +474,6 @@ function PlayerContent() {
         )}
       </main>
 
-      {/* Favorites Sidebar - Left */}
-      <FavoritesSidebar isPremium={isPremium} />
     </div>
   );
 }

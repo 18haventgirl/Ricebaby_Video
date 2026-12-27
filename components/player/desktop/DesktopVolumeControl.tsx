@@ -22,11 +22,11 @@ export function DesktopVolumeControl({
     onVolumeMouseDown
 }: DesktopVolumeControlProps) {
     return (
-        <div className="flex items-center gap-2 group/volume">
+        <div className="playback-volume flex items-center gap-2 group/volume">
             <button
                 onClick={onToggleMute}
                 className="btn-icon"
-                aria-label={isMuted ? 'Unmute' : 'Mute'}
+                aria-label={isMuted ? '取消静音' : '静音'}
             >
                 {isMuted || volume === 0 ? (
                     <Icons.VolumeX size={20} />

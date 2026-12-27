@@ -1,18 +1,19 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useState } from 'react';
 import { TagManager } from '@/components/home/TagManager';
 import { MovieGrid } from '@/components/home/MovieGrid';
-import { PremiumContentGrid } from './PremiumContentGrid';
+import { NoResults } from '@/components/search/NoResults';
 import { usePremiumTagManager } from '@/lib/hooks/usePremiumTagManager';
 import { usePremiumContent } from '@/lib/hooks/usePremiumContent';
 import { usePersonalizedRecommendations } from '@/components/home/hooks/usePersonalizedRecommendations';
 
 interface PremiumContentProps {
-    onSearch?: (query: string) => void;
+    onSearch: (query: string) => void;
+    noSources: boolean;
 }
 
-export function PremiumContent({ onSearch }: PremiumContentProps) {
+export function PremiumContent({ onSearch, noSources }: PremiumContentProps) {
     const {
         tags,
         selectedTag,
@@ -38,14 +39,8 @@ export function PremiumContent({ onSearch }: PremiumContentProps) {
         loadMoreRef: recommendLoadMoreRef,
     } = usePersonalizedRecommendations(true);
 
-    // Track whether the recommendation tab is active
-    const [isRecommendSelected, setIsRecommendSelected] = useState(hasHistory);
-
-    useEffect(() => {
-        if (hasHistory) {
-            setIsRecommendSelected(true);
-        }
-    }, [hasHistory]);
+    const [isRecommendSelected, setIsRecommendSelected] = useState(true);
+    const finishAdding = useCallback(() => setJustAddedTag(false), [setJustAddedTag]);
 
     const effectiveRecommendSelected = hasHistory && isRecommendSelected;
 
@@ -59,12 +54,6 @@ export function PremiumContent({ onSearch }: PremiumContentProps) {
         prefetchRef,
         loadMoreRef,
     } = usePremiumContent(effectiveRecommendSelected ? '' : categoryValue);
-
-    const handleVideoClick = (video: any) => {
-        if (onSearch) {
-            onSearch(video.vod_name || video.title);
-        }
-    };
 
     const handleRecommendSelect = () => {
         setIsRecommendSelected(true);
@@ -90,7 +79,7 @@ export function PremiumContent({ onSearch }: PremiumContentProps) {
                 onNewTagInputChange={setNewTagInput}
                 onAddTag={handleAddTag}
                 onDragEnd={handleDragEnd}
-                onJustAddedTagHandled={() => setJustAddedTag(false)}
+                onJustAddedTagHandled={finishAdding}
                 recommendTag={hasHistory ? {
                     label: '为你推荐',
                     isSelected: effectiveRecommendSelected,
@@ -98,21 +87,31 @@ export function PremiumContent({ onSearch }: PremiumContentProps) {
                 } : undefined}
             />
 
-            {effectiveRecommendSelected ? (
+            {noSources && !effectiveRecommendSelected && !videos.length ? (
+                <NoResults isPremium noSources />
+            ) : effectiveRecommendSelected ? (
                 <MovieGrid
+                    isPremium
                     movies={recommendMovies}
                     loading={recommendLoading}
                     hasMore={recommendHasMore}
-                    onMovieClick={handleVideoClick}
+                    onSearch={onSearch}
                     prefetchRef={recommendPrefetchRef}
                     loadMoreRef={recommendLoadMoreRef}
                 />
             ) : (
-                <PremiumContentGrid
-                    videos={videos}
+                <MovieGrid
+                    isPremium
+                    movies={videos.map(video => ({
+                        id: video.source + '-' + video.vod_id,
+                        cover: video.vod_pic,
+                        title: video.vod_name,
+                        category: video.type_name,
+                        remarks: video.vod_remarks,
+                    }))}
                     loading={loading}
                     hasMore={hasMore}
-                    onVideoClick={handleVideoClick}
+                    onSearch={onSearch}
                     prefetchRef={prefetchRef}
                     loadMoreRef={loadMoreRef}
                 />

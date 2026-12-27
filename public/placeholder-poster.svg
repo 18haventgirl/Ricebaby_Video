@@ -1,42 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 450" fill="none">
   <defs>
-    <linearGradient id="bg-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#f0f2f5;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#e0e4e8;stop-opacity:1" />
+    <linearGradient id="sky" x1="0" y1="0" x2=".65" y2="1">
+      <stop stop-color="#333065"/><stop offset=".5" stop-color="#7774bf"/><stop offset="1" stop-color="#93d4ed"/>
+    </linearGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop stop-color="#d9d8ff"/><stop offset="1" stop-color="#7488d6"/>
     </linearGradient>
   </defs>
-  
-  <!-- Background -->
-  <rect width="300" height="450" fill="url(#bg-gradient)" rx="24"/>
-  
-  <!-- Glass effect overlay -->
-  <rect width="300" height="450" fill="rgba(255, 255, 255, 0.5)" rx="24"/>
-  
-  <!-- Film icon -->
-  <g transform="translate(150, 225)">
-    <!-- Film reel -->
-    <rect x="-60" y="-80" width="120" height="160" rx="8" fill="none" stroke="#6e6e73" stroke-width="4"/>
-    
-    <!-- Film strip holes -->
-    <rect x="-60" y="-70" width="15" height="15" rx="3" fill="#6e6e73"/>
-    <rect x="-60" y="-40" width="15" height="15" rx="3" fill="#6e6e73"/>
-    <rect x="-60" y="-10" width="15" height="15" rx="3" fill="#6e6e73"/>
-    <rect x="-60" y="20" width="15" height="15" rx="3" fill="#6e6e73"/>
-    <rect x="-60" y="50" width="15" height="15" rx="3" fill="#6e6e73"/>
-    
-    <rect x="45" y="-70" width="15" height="15" rx="3" fill="#6e6e73"/>
-    <rect x="45" y="-40" width="15" height="15" rx="3" fill="#6e6e73"/>
-    <rect x="45" y="-10" width="15" height="15" rx="3" fill="#6e6e73"/>
-    <rect x="45" y="20" width="15" height="15" rx="3" fill="#6e6e73"/>
-    <rect x="45" y="50" width="15" height="15" rx="3" fill="#6e6e73"/>
-    
-    <!-- Play icon in center -->
-    <circle cx="0" cy="0" r="35" fill="#007aff" opacity="0.9"/>
-    <path d="M -10,-15 L -10,15 L 15,0 Z" fill="white"/>
-  </g>
-  
-  <!-- "Image Not Available" text -->
-  <text x="150" y="330" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="600" fill="#6e6e73" text-anchor="middle">
-    Image Not Available
-  </text>
+  <path fill="url(#sky)" d="M0 0h300v450H0z"/>
+  <circle cx="150" cy="210" r="54" fill="#ffffff20" stroke="#ffffff94" stroke-width="2"/>
+  <path d="M139 186Q134 183 134 189V231Q134 237 139 234L175 213Q179 210 175 207Z" fill="white"/>
+  <path d="M0 311Q100 343 204 300T320 305V450H0Z" fill="url(#sea)" opacity=".36"/>
+  <path d="M0 354Q60 297 145 330T320 353V450H0Z" fill="url(#sea)" opacity=".54"/>
 </svg>

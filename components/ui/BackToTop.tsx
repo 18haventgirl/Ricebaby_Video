@@ -31,23 +31,24 @@ export function BackToTop() {
     const scrollToTop = () => {
         window.scrollTo({
             top: 0,
-            behavior: 'smooth',
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
         });
     };
 
     return (
         <button
             onClick={scrollToTop}
-            className={`fixed bottom-8 right-8 z-[9999] p-3 rounded-full 
-                        bg-[var(--glass-bg)] border border-[var(--glass-border)] 
-                        shadow-[var(--shadow-md)] backdrop-blur-xl 
+            className={`back-to-top fixed bottom-8 right-8 z-40 p-3 rounded-full
+                        bg-[var(--glass-bg)] border border-[var(--glass-border)]
+                        shadow-[var(--shadow-md)] backdrop-blur-xl
                         text-[var(--text-color)] transition-all duration-300 ease-out
-                        hover:bg-[color-mix(in_srgb,var(--accent-color)_15%,transparent)] 
+                        hover:bg-[color-mix(in_srgb,var(--accent-color)_15%,transparent)]
                         hover:scale-110 active:scale-95
                         ${isVisible
                     ? 'opacity-100 translate-y-0 scale-100'
                     : 'opacity-0 translate-y-10 scale-50 pointer-events-none'
                 }`}
+            inert={!isVisible}
             aria-label="返回顶部"
             title="返回顶部"
         >

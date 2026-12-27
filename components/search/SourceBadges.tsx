@@ -43,7 +43,7 @@ export const SourceBadges = memo(function SourceBadges({
         <div className="flex items-center gap-2 shrink-0 pt-1">
           <Icons.Globe size={16} className="text-[var(--accent-color)]" />
           <span className="text-sm font-semibold text-[var(--text-color)]">
-            视频源 ({sources.length}):
+            片源
           </span>
         </div>
 

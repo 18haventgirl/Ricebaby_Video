@@ -58,7 +58,7 @@ export function SourceSettings({
     };
 
     return (
-        <div className="bg-[var(--glass-bg)] border border-[var(--glass-border)] rounded-[var(--radius-2xl)] shadow-[var(--shadow-sm)] p-6 mb-6">
+        <div className="settings-panel">
             <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-semibold text-[var(--text-color)]">视频源管理</h2>
                 <div className="flex gap-2 flex-wrap">

@@ -52,42 +52,43 @@ export function SearchResults({
     if (results.length === 0 && !loading) return null;
 
     return (
-        <div className="animate-fade-in">
+        <div className="search-results">
             <ResultsHeader
                 loading={loading}
                 resultsCount={results.length}
-                availableSources={availableSources}
             />
 
-            {/* Source Badges - Clickable video source filtering */}
-            {availableSources.length > 0 && (
-                <SourceBadges
-                    sources={availableSources}
-                    selectedSources={selectedSources}
-                    onToggleSource={toggleSource}
-                    className="mb-6"
-                />
-            )}
+            <div className="result-filters">
+                {/* Source Badges - Clickable video source filtering */}
+                {availableSources.length > 0 && (
+                    <SourceBadges
+                        sources={availableSources}
+                        selectedSources={selectedSources}
+                        onToggleSource={toggleSource}
+                        className="filter-row"
+                    />
+                )}
 
-            {/* Type Badges - Auto-collected from search results */}
-            {typeBadges.length > 0 && (
-                <TypeBadges
-                    badges={typeBadges}
-                    selectedTypes={selectedTypes}
-                    onToggleType={toggleType}
-                    className="mb-6"
-                />
-            )}
+                {/* Type Badges - Auto-collected from search results */}
+                {typeBadges.length > 0 && (
+                    <TypeBadges
+                        badges={typeBadges}
+                        selectedTypes={selectedTypes}
+                        onToggleType={toggleType}
+                        className="filter-row"
+                    />
+                )}
 
-            {/* Language Badges - Auto-collected from search results */}
-            {languageBadges.length > 0 && (
-                <LanguageBadges
-                    badges={languageBadges}
-                    selectedLangs={selectedLangs}
-                    onToggleLang={toggleLang}
-                    className="mb-6"
-                />
-            )}
+                {/* Language Badges - Auto-collected from search results */}
+                {languageBadges.length > 0 && (
+                    <LanguageBadges
+                        badges={languageBadges}
+                        selectedLangs={selectedLangs}
+                        onToggleLang={toggleLang}
+                        className="filter-row"
+                    />
+                )}
+            </div>
 
             {/* Display filtered videos (source, type, and language filters applied) */}
             <VideoGrid

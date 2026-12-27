@@ -1,4 +1,4 @@
-import { Icons } from '@/components/ui/Icon';
+import { Check, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { DragEndEvent } from '@dnd-kit/core';
 import { TagInput } from './TagInput';
 import { TagList } from './TagList';
@@ -11,6 +11,7 @@ interface RecommendTagConfig {
 }
 
 interface TagManagerProps {
+  children?: React.ReactNode;
   tags: Tag[];
   selectedTag: string;
   showTagManager: boolean;
@@ -29,6 +30,7 @@ interface TagManagerProps {
 }
 
 export function TagManager({
+  children,
   tags,
   selectedTag,
   showTagManager,
@@ -46,42 +48,10 @@ export function TagManager({
   recommendTag,
 }: TagManagerProps) {
   return (
-    <>
-      {/* Management Controls */}
-      <div className="mb-6 flex items-center justify-between">
-        <button
-          onClick={onToggleManager}
-          className="text-sm text-[var(--text-color-secondary)] hover:text-[var(--accent-color)] transition-colors flex items-center gap-2 cursor-pointer"
-        >
-          <Icons.Tag size={16} />
-          {showTagManager ? '完成' : '管理标签'}
-        </button>
-        {showTagManager && (
-          <button
-            onClick={onRestoreDefaults}
-            className="text-sm text-[var(--text-color-secondary)] hover:text-[var(--accent-color)] transition-colors flex items-center gap-2 cursor-pointer"
-          >
-            <Icons.RefreshCw size={16} />
-            恢复默认
-          </button>
-        )}
-      </div>
-
-      {/* Add Custom Tag */}
-      {showTagManager && (
-        <TagInput
-          newTagInput={newTagInput}
-          onNewTagInputChange={onNewTagInputChange}
-          onAddTag={onAddTag}
-        />
-      )}
-
-      {/* Tag Filter */}
+    <div className="filters" data-editing={showTagManager}>
+      {children}
       {isLoadingTags ? (
-        <div className="flex items-center gap-2 py-4">
-          <Icons.RefreshCw size={16} className="animate-spin text-[var(--accent-color)]" />
-          <span className="text-sm text-[var(--text-color-secondary)]">正在加载标签...</span>
-        </div>
+        <div className="tag-loading" role="status">加载标签…</div>
       ) : (
         <TagList
           tags={tags}
@@ -95,7 +65,19 @@ export function TagManager({
           recommendTag={recommendTag}
         />
       )}
-    </>
+      <button className="glass-pill edit-tags" onClick={onToggleManager} disabled={isLoadingTags}
+        aria-label={showTagManager ? "完成" : "管理标签"} aria-expanded={showTagManager} data-focusable>
+        {showTagManager ? <Check size={18} /> : <SlidersHorizontal size={18} />}
+        <span>{showTagManager ? "完成" : "管理标签"}</span>
+      </button>
+      {showTagManager && (
+        <div className="edit-fields">
+          <TagInput newTagInput={newTagInput} onNewTagInputChange={onNewTagInputChange} onAddTag={onAddTag}
+            duplicate={tags.some(tag => tag.label === newTagInput.trim())} />
+          <button className="glass-pill" onClick={onRestoreDefaults}><RotateCcw size={15} />恢复默认</button>
+        </div>
+      )}
+    </div>
   );
 }
 

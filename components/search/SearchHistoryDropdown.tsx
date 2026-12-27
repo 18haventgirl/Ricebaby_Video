@@ -7,9 +7,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { Icons } from '@/components/ui/Icon';
 import type { SearchHistoryItem } from '@/lib/store/search-history-store';
-import { SearchHistoryEmptyState } from './SearchHistoryEmptyState';
 import { SearchHistoryHeader } from './SearchHistoryHeader';
 import { SearchHistoryListItem } from './SearchHistoryListItem';
 
@@ -27,7 +25,6 @@ export function SearchHistoryDropdown({
   isOpen,
   searchHistory,
   highlightedIndex,
-  triggerRef,
   onSelectItem,
   onRemoveItem,
   onClearAll,
@@ -56,6 +53,7 @@ export function SearchHistoryDropdown({
 
   return (
     <div
+      id="search-history-dropdown"
       ref={dropdownRef}
       className="search-history-dropdown absolute top-full left-0 right-0 mt-2 z-[9999]"
       role="listbox"

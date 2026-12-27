@@ -1,7 +1,5 @@
-import { useState, FormEvent, useEffect, useRef } from 'react';
-import { Input } from '@/components/ui/Input';
-import { Button } from '@/components/ui/Button';
-import { Icons } from '@/components/ui/Icon';
+import { useState, useEffect, useRef } from 'react';
+import { Search, X } from 'lucide-react';
 import { SearchHistoryDropdown } from '@/components/search/SearchHistoryDropdown';
 import { useSearchHistory } from '@/lib/hooks/useSearchHistory';
 import { useSearchBoxHandlers } from './hooks/useSearchBoxHandlers';
@@ -14,7 +12,7 @@ interface SearchBoxProps {
     isPremium?: boolean;
 }
 
-export function SearchBox({ onSearch, onClear, initialQuery = '', placeholder = '搜索电影、电视剧、综艺...', isPremium = false }: SearchBoxProps) {
+export function SearchBox({ onSearch, onClear, initialQuery = '', placeholder = '搜索电影、电视剧、综艺', isPremium = false }: SearchBoxProps) {
     const [query, setQuery] = useState(initialQuery);
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -67,8 +65,11 @@ export function SearchBox({ onSearch, onClear, initialQuery = '', placeholder = 
     });
 
     return (
-        <form onSubmit={handleSubmit} className="relative group" style={{ isolation: 'isolate' }}>
-            <Input
+        <form role="search" onSubmit={handleSubmit} className="search-lens">
+            <Search className="search-symbol" size={22} aria-hidden />
+            <input
+                role="combobox"
+                autoComplete="off"
                 ref={inputRef}
                 type="text"
                 value={query}
@@ -77,37 +78,24 @@ export function SearchBox({ onSearch, onClear, initialQuery = '', placeholder = 
                 onBlur={handleInputBlur}
                 onKeyDown={handleKeyDown}
                 placeholder={placeholder}
-                className="text-base sm:text-lg pr-28 sm:pr-36 md:pr-44 truncate"
                 aria-label="搜索视频内容"
-                aria-expanded={isDropdownOpen}
-                aria-controls="search-history-dropdown"
+                aria-expanded={isDropdownOpen && searchHistory.length > 0}
+                aria-controls={isDropdownOpen && searchHistory.length ? "search-history-dropdown" : undefined}
                 aria-autocomplete="list"
                 data-focusable
             />
 
-            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 z-10">
-                {query && (
-                    <button
-                        type="button"
-                        onClick={handleClear}
-                        className="p-2 text-[var(--text-color)] opacity-70 hover:opacity-100 transition-opacity touch-manipulation cursor-pointer"
-                        aria-label="清除搜索"
-                    >
-                        <Icons.X size={20} />
-                    </button>
-                )}
-                <Button
-                    type="submit"
-                    disabled={!query.trim()}
-                    variant="primary"
-                    className="px-3 sm:px-4 md:px-6"
-                >
-                    <span className="flex items-center gap-2">
-                        <Icons.Search size={20} />
-                        <span className="hidden sm:inline">搜索</span>
-                    </span>
-                </Button>
-            </div>
+            {query && (
+                <button type="button" onClick={handleClear} className="search-clear" aria-label="清除搜索">
+                    <X size={19} />
+                </button>
+            )}
+            <button type="submit" className="lens search-submit" data-focusable
+                onClick={event => {
+                    if (!query.trim()) { event.preventDefault(); inputRef.current?.focus(); }
+                }}>
+                搜索
+            </button>
 
             {/* Search History Dropdown */}
             <SearchHistoryDropdown

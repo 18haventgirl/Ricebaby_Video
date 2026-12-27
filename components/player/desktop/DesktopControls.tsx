@@ -12,7 +12,6 @@ interface DesktopControlsProps {
     isMuted: boolean;
     isFullscreen: boolean;
 
-
     showVolumeBar: boolean;
     isPiPSupported: boolean;
     isAirPlaySupported: boolean;
@@ -48,29 +47,27 @@ export function DesktopControls(props: DesktopControlsProps) {
 
     return (
         <div
-            className={`absolute bottom-0 left-0 right-0 z-30 transition-all duration-300 ${showControls ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
+            className={`playback-controls absolute bottom-0 left-0 right-0 z-30 transition-all duration-300 ${showControls ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
                 }`}
             style={{
                 pointerEvents: showControls ? 'auto' : 'none',
                 visibility: showControls ? 'visible' : 'hidden',
             }}
         >
-            {/* Progress Bar */}
-            <DesktopProgressBar
-                progressBarRef={progressBarRef}
-                currentTime={currentTime}
-                duration={duration}
-                onProgressClick={onProgressClick}
-                onProgressMouseDown={onProgressMouseDown}
-                onProgressTouchStart={onProgressTouchStart}
-            />
-
-            {/* Controls Bar */}
-            <div className="bg-gradient-to-t from-black/90 via-black/70 to-transparent px-4 pb-4 pt-2">
-                <div className="flex items-center justify-between gap-4">
-                    <DesktopLeftControls {...props} formatTime={formatTime} />
-                    <DesktopRightControls {...props} />
-                </div>
+            <div className="playback-timeline">
+                <DesktopProgressBar
+                    progressBarRef={progressBarRef}
+                    currentTime={currentTime}
+                    duration={duration}
+                    onProgressClick={onProgressClick}
+                    onProgressMouseDown={onProgressMouseDown}
+                    onProgressTouchStart={onProgressTouchStart}
+                />
+                <span className="tabular-nums">{formatTime(currentTime)} / {formatTime(duration)}</span>
+            </div>
+            <div className="playback-toolbar">
+                <DesktopLeftControls {...props} />
+                <DesktopRightControls {...props} />
             </div>
         </div>
     );

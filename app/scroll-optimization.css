@@ -90,9 +90,3 @@
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 1rem;
 }
-
-/* Passive event listeners hint */
-html {
-  /* Hint to browser for passive touch events */
-  touch-action: pan-y;
-}

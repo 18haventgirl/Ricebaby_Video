@@ -29,7 +29,8 @@ export function SearchForm({
   isPremium = false,
 }: SearchFormProps) {
   return (
-    <div className="max-w-3xl mx-auto">
+    <div className="search-stage">
+      <h1>{isPremium ? "高级搜索" : <><span>今天想</span>看什么？</>}</h1>
       <SearchBox
         onSearch={onSearch}
         onClear={onClear}
@@ -40,7 +41,7 @@ export function SearchForm({
 
       {/* Loading Animation */}
       {isLoading && (
-        <div className="mt-4">
+        <div className="mt-4 px-3">
           <SearchLoadingAnimation
             currentSource={currentSource}
             checkedSources={checkedSources}

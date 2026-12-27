@@ -4,8 +4,8 @@
     "description": "多源视频聚合搜索和播放平台",
     "start_url": "/",
     "display": "standalone",
-    "background_color": "#000000",
-    "theme_color": "#000000",
+    "background_color": "#f1efff",
+    "theme_color": "#f1efff",
     "orientation": "any",
     "icons": [
         {

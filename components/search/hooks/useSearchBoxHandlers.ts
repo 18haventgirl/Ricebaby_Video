@@ -68,7 +68,7 @@ export function useSearchBoxHandlers({
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (!isDropdownOpen) return;
+        if (e.nativeEvent.isComposing || !isDropdownOpen) return;
 
         switch (e.key) {
             case 'ArrowDown':
