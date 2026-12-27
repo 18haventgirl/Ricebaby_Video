@@ -1,9 +1,11 @@
 import { Film, RefreshCw } from 'lucide-react';
+import { PAGE_LIMIT } from '@/lib/hooks/useCatalogPages';
 import { MovieCard, type CatalogMovie } from './MovieCard';
 
 interface MovieGridProps {
   movies: CatalogMovie[];
   loading: boolean;
+  replacing?: boolean;
   hasMore: boolean;
   failed?: boolean;
   retry?: () => void;
@@ -14,19 +16,22 @@ interface MovieGridProps {
 }
 
 export function MovieGrid({
-  movies, loading, hasMore, failed, retry, isPremium, onSearch, prefetchRef, loadMoreRef,
+  movies, loading, replacing = false, hasMore, failed, retry, isPremium, onSearch, prefetchRef, loadMoreRef,
 }: MovieGridProps) {
   return (
-    <>
-      <div className="poster-grid" aria-busy={loading}>
+    <div className="catalog" aria-busy={loading}>
+      {replacing && <span role="status" className="catalog-updating">正在更新片单…</span>}
+      <div className="poster-grid" aria-busy={loading} inert={replacing}>
         {movies.map((movie, index) => (
           <MovieCard key={movie.id} movie={movie} onSearch={onSearch} eager={index < 6} isPremium={isPremium} />
         ))}
-        {loading && !movies.length && Array.from({ length: 12 }, (_, index) => (
-          <div key={index} className="poster-skeleton" aria-hidden><div className="poster" /></div>
+        {loading && !movies.length && Array.from({ length: PAGE_LIMIT }, (_, index) => (
+          <div key={"loading-" + index} className="poster-skeleton" aria-hidden><div className="poster" /></div>
         ))}
       </div>
-      {loading ? (
+      {replacing ? (
+        <div className="h-[84px]" />
+      ) : loading ? (
         <p className="feed-note" role="status">正在加载片单…</p>
       ) : failed ? (
         <div className="feed-note" role="status">
@@ -43,6 +48,6 @@ export function MovieGrid({
       ) : (
         <p className="feed-note">没有更多内容了</p>
       )}
-    </>
+    </div>
   );
 }

@@ -43,7 +43,7 @@ export function BackToTop() {
                         shadow-[var(--shadow-md)] backdrop-blur-xl
                         text-[var(--text-color)] transition-all duration-300 ease-out
                         hover:bg-[color-mix(in_srgb,var(--accent-color)_15%,transparent)]
-                        hover:scale-110 active:scale-95
+                        active:brightness-90
                         ${isVisible
                     ? 'opacity-100 translate-y-0 scale-100'
                     : 'opacity-0 translate-y-10 scale-50 pointer-events-none'

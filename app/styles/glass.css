@@ -5,13 +5,11 @@
     border-radius: var(--radius-2xl);
     box-shadow: var(--shadow-sm);
     border: 1px solid var(--glass-border);
-    transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+    transition: box-shadow 0.2s ease-out;
     transform: translateZ(0);
-    will-change: transform;
 }
 
 .glass-card:hover {
-    transform: translateY(-2px);
     box-shadow: var(--shadow-md);
 }
 
@@ -38,18 +36,16 @@
     padding: 0.75rem 1.25rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: filter .12s, box-shadow .18s;
     box-shadow: var(--shadow-sm);
 }
 
 .glass-button:hover {
-    transform: translateY(-2px);
     filter: brightness(1.1);
     box-shadow: var(--shadow-md);
 }
 
 .glass-button:active {
-    transform: translateY(0) scale(0.98);
     filter: brightness(0.95);
 }
 

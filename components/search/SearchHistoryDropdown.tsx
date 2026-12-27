@@ -7,6 +7,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { revealInScroller } from '@/lib/utils/scroll';
 import type { SearchHistoryItem } from '@/lib/store/search-history-store';
 import { SearchHistoryHeader } from './SearchHistoryHeader';
 import { SearchHistoryListItem } from './SearchHistoryListItem';
@@ -39,12 +40,7 @@ export function SearchHistoryDropdown({
       `[data-index="${highlightedIndex}"]`
     );
 
-    if (highlightedElement) {
-      highlightedElement.scrollIntoView({
-        block: 'nearest',
-        behavior: 'smooth',
-      });
-    }
+    if (highlightedElement) revealInScroller(dropdownRef.current, highlightedElement);
   }, [highlightedIndex]);
 
   if (!isOpen || searchHistory.length === 0) {

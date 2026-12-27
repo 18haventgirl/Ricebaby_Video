@@ -54,16 +54,6 @@ export interface SourceBadge {
   typeName?: string;
 }
 
-export interface TypeBadge {
-  type: string;
-  count: number;
-}
-
-export interface LanguageBadge {
-  lang: string;
-  count: number;
-}
-
 // Episode Information
 export interface Episode {
   name: string;

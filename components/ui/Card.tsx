@@ -11,7 +11,7 @@ interface CardProps {
 
 export function Card({ children, className = '', hover = true, blur = true, onClick, style }: CardProps) {
   const hoverStyles = hover
-    ? "hover:translate-y-[-2px] hover:shadow-[0_8px_24px_var(--shadow-color)] cursor-pointer transition-transform duration-200 ease-out"
+    ? "hover:shadow-[0_8px_24px_var(--shadow-color)] cursor-pointer transition-shadow duration-200 ease-out"
     : "";
 
   // Conditionally apply blur classes - NOW DISABLED GLOBALLY via CSS override, but logic kept for structure

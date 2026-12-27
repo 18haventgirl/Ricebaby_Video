@@ -20,22 +20,20 @@ export function useTagManager() {
     typeof window !== 'undefined' && localStorage.getItem(TYPE_KEY) === 'tv' ? 'tv' : 'movie'
   );
   const storageKey = 'ricebabyvideo_custom_tags_' + contentType;
-  const [tags, setTags] = useState<Tag[]>(() =>
-    (typeof window !== 'undefined' && readTags(storageKey)) || [DEFAULT_TAG]
-  );
+  const [customTags, setCustomTags] = useState(() => typeof window !== 'undefined' ? readTags(storageKey) : null);
+  const [defaults, setDefaults] = useState<Partial<Record<ContentType, Tag[]>>>({});
+  const tags = customTags ?? defaults[contentType] ?? [DEFAULT_TAG];
+  const isLoadingTags = !customTags && !defaults[contentType];
   const [selectedTag, setSelectedTag] = useState(tags[0].id);
-  const [isLoadingTags, setIsLoadingTags] = useState(false);
   const [newTagInput, setNewTagInput] = useState('');
   const [showTagManager, setShowTagManager] = useState(false);
   const [justAddedTag, setJustAddedTag] = useState(false);
-  const [reload, setReload] = useState(0);
 
   function setContentType(next: ContentType) {
     if (next === contentType) return;
-    const initial = readTags('ricebabyvideo_custom_tags_' + next) || [DEFAULT_TAG];
-    setIsLoadingTags(false);
-    setTags(initial);
-    setSelectedTag(initial[0].id);
+    const saved = readTags('ricebabyvideo_custom_tags_' + next);
+    setCustomTags(saved);
+    setSelectedTag(saved?.[0].id ?? DEFAULT_TAG.id);
     setType(next);
     setShowTagManager(false);
     setNewTagInput('');
@@ -43,30 +41,30 @@ export function useTagManager() {
   }
 
   useEffect(() => {
-    if (readTags(storageKey)) return;
+    if (!isLoadingTags) return;
     const controller = new AbortController();
     async function fetchTags() {
-      setIsLoadingTags(true);
+      let loaded = [DEFAULT_TAG];
       try {
         const response = await fetch('/api/douban/tags?type=' + contentType, { signal: controller.signal });
         const data = await response.json();
         if (!response.ok || !Array.isArray(data.tags) || controller.signal.aborted) return;
         const labels = new Set<string>([DEFAULT_TAG.label, ...data.tags]);
-        setTags(Array.from(labels, label => label === DEFAULT_TAG.label ? DEFAULT_TAG : {
+        loaded = Array.from(labels, label => label === DEFAULT_TAG.label ? DEFAULT_TAG : {
           id: 'tag_' + label, label, value: label,
-        }));
+        });
       } catch {
         // The default tag stays usable even if the category endpoint is down.
       } finally {
-        if (!controller.signal.aborted) setIsLoadingTags(false);
+        if (!controller.signal.aborted) setDefaults(previous => ({ ...previous, [contentType]: loaded }));
       }
     }
     fetchTags();
     return () => controller.abort();
-  }, [contentType, storageKey, reload]);
+  }, [contentType, isLoadingTags]);
 
   function saveTags(next: Tag[]) {
-    setTags(next);
+    setCustomTags(next);
     localStorage.setItem(storageKey, JSON.stringify(next));
   }
 
@@ -87,11 +85,11 @@ export function useTagManager() {
 
   function handleRestoreDefaults() {
     localStorage.removeItem(storageKey);
-    setTags([DEFAULT_TAG]);
+    setCustomTags(null);
+    setDefaults(previous => ({ ...previous, [contentType]: undefined }));
     setSelectedTag(DEFAULT_TAG.id);
     setShowTagManager(false);
     setNewTagInput('');
-    setReload(n => n + 1);
   }
 
   function handleDragEnd({ active, over }: DragEndEvent) {

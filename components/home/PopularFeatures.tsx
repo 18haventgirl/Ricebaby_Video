@@ -8,18 +8,6 @@ import { useTagManager } from './hooks/useTagManager';
 import { usePopularMovies } from './hooks/usePopularMovies';
 import { usePersonalizedRecommendations } from './hooks/usePersonalizedRecommendations';
 
-type SelectMovie = (title: string) => void;
-
-// Remount the paginated list on a filter change, cancelling all old requests.
-function CategoryFeed({ tag, type, onSelect }: {
-  tag: string;
-  type: 'movie' | 'tv';
-  onSelect: SelectMovie;
-}) {
-  const feed = usePopularMovies(tag, type);
-  return <MovieGrid {...feed} onSearch={onSelect} />;
-}
-
 export function PopularFeatures({ onSearch }: { onSearch: (query: string) => void }) {
   const {
     tags, selectedTag, contentType, newTagInput, showTagManager, justAddedTag,
@@ -31,6 +19,8 @@ export function PopularFeatures({ onSearch }: { onSearch: (query: string) => voi
   const [preferHistory, setPreferHistory] = useState(true);
   const personal = recommended.hasHistory && preferHistory;
   const tag = tags.find(item => item.id === selectedTag)?.value || '热门';
+
+  const feed = usePopularMovies(personal ? '' : tag, contentType);
 
   function chooseType(type: 'movie' | 'tv') {
     setPreferHistory(false);
@@ -76,11 +66,7 @@ export function PopularFeatures({ onSearch }: { onSearch: (query: string) => voi
           </button>
         </div>
       </TagManager>
-      {personal ? (
-        <MovieGrid {...recommended} onSearch={onSearch} />
-      ) : (
-        <CategoryFeed key={contentType + ':' + tag} tag={tag} type={contentType} onSelect={onSearch} />
-      )}
+      <MovieGrid {...(personal ? recommended : feed)} onSearch={onSearch} />
     </section>
   );
 }

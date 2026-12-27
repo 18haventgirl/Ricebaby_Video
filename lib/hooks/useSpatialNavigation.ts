@@ -136,7 +136,7 @@ export function useSpatialNavigation(enabled: boolean) {
 
       const best = findBestCandidate(currentFocused!, focusableElements, direction);
       if (best) {
-        (best as HTMLElement).focus();
+        (best as HTMLElement).focus({ preventScroll: true });
         best.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         e.preventDefault();
       }

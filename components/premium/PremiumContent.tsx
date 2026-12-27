@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { TagManager } from '@/components/home/TagManager';
 import { MovieGrid } from '@/components/home/MovieGrid';
 import { NoResults } from '@/components/search/NoResults';
@@ -17,18 +17,14 @@ export function PremiumContent({ onSearch, noSources }: PremiumContentProps) {
     const {
         tags,
         selectedTag,
-        newTagInput,
+        loading: isLoadingTags,
         showTagManager,
-        justAddedTag,
         setSelectedTag,
-        setNewTagInput,
         setShowTagManager,
-        setJustAddedTag,
-        handleAddTag,
         handleDeleteTag,
         handleRestoreDefaults,
         handleDragEnd,
-    } = usePremiumTagManager();
+    } = usePremiumTagManager(!noSources);
 
     const {
         movies: recommendMovies,
@@ -40,20 +36,13 @@ export function PremiumContent({ onSearch, noSources }: PremiumContentProps) {
     } = usePersonalizedRecommendations(true);
 
     const [isRecommendSelected, setIsRecommendSelected] = useState(true);
-    const finishAdding = useCallback(() => setJustAddedTag(false), [setJustAddedTag]);
 
     const effectiveRecommendSelected = hasHistory && isRecommendSelected;
 
     // Get the category value from selected tag
     const categoryValue = tags.find(t => t.id === selectedTag)?.value || '';
 
-    const {
-        videos,
-        loading,
-        hasMore,
-        prefetchRef,
-        loadMoreRef,
-    } = usePremiumContent(effectiveRecommendSelected ? '' : categoryValue);
+    const { videos, ...feed } = usePremiumContent(categoryValue, !effectiveRecommendSelected && !noSources);
 
     const handleRecommendSelect = () => {
         setIsRecommendSelected(true);
@@ -65,29 +54,25 @@ export function PremiumContent({ onSearch, noSources }: PremiumContentProps) {
     };
 
     return (
-        <div className="animate-fade-in">
-            <TagManager
+        <div>
+            {(!noSources || hasHistory) && <TagManager
                 tags={tags}
                 selectedTag={effectiveRecommendSelected ? '' : selectedTag}
                 showTagManager={showTagManager}
-                newTagInput={newTagInput}
-                justAddedTag={justAddedTag}
+                isLoadingTags={isLoadingTags}
                 onTagSelect={handleRegularTagSelect}
                 onTagDelete={handleDeleteTag}
                 onToggleManager={() => setShowTagManager(!showTagManager)}
                 onRestoreDefaults={handleRestoreDefaults}
-                onNewTagInputChange={setNewTagInput}
-                onAddTag={handleAddTag}
                 onDragEnd={handleDragEnd}
-                onJustAddedTagHandled={finishAdding}
                 recommendTag={hasHistory ? {
                     label: '为你推荐',
                     isSelected: effectiveRecommendSelected,
                     onSelect: handleRecommendSelect,
                 } : undefined}
-            />
+            />}
 
-            {noSources && !effectiveRecommendSelected && !videos.length ? (
+            {noSources && !effectiveRecommendSelected ? (
                 <NoResults isPremium noSources />
             ) : effectiveRecommendSelected ? (
                 <MovieGrid
@@ -109,11 +94,8 @@ export function PremiumContent({ onSearch, noSources }: PremiumContentProps) {
                         category: video.type_name,
                         remarks: video.vod_remarks,
                     }))}
-                    loading={loading}
-                    hasMore={hasMore}
+                    {...feed}
                     onSearch={onSearch}
-                    prefetchRef={prefetchRef}
-                    loadMoreRef={loadMoreRef}
                 />
             )}
         </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -8,39 +8,30 @@ interface ExportModalProps {
   onExport: (includeSearchHistory: boolean, includeWatchHistory: boolean) => void;
 }
 
-export function ExportModal({ isOpen, onClose, onExport }: ExportModalProps) {
+export function ExportModal({ isOpen, ...props }: ExportModalProps) {
+  return isOpen ? <ExportOptions {...props} /> : null;
+}
+
+function ExportOptions({ onClose, onExport }: Omit<ExportModalProps, 'isOpen'>) {
   const [includeSearchHistory, setIncludeSearchHistory] = useState(true);
   const [includeWatchHistory, setIncludeWatchHistory] = useState(true);
-
-  useEffect(() => {
-    if (isOpen) {
-      setIncludeSearchHistory(true);
-      setIncludeWatchHistory(true);
-    }
-  }, [isOpen]);
 
   const handleExport = () => {
     onExport(includeSearchHistory, includeWatchHistory);
     onClose();
   };
 
-  if (!isOpen) return null;
-
   return (
     <>
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 z-[9998] bg-black/30 backdrop-blur-md transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
+        className="fixed inset-0 z-[9998] bg-black/30 backdrop-blur-md"
         onClick={onClose}
       />
 
       {/* Modal */}
       <div
-        className={`fixed top-1/2 left-1/2 z-[9999] w-[90%] max-w-md -translate-x-1/2 transition-all duration-300 ${isOpen
-            ? 'opacity-100 -translate-y-1/2 scale-100'
-            : 'opacity-0 -translate-y-[40%] scale-95 pointer-events-none'
-          }`}
+        className="fixed top-1/2 left-1/2 z-[9999] w-[90%] max-w-md -translate-x-1/2 -translate-y-1/2"
       >
         <div className="bg-[var(--glass-bg)] backdrop-blur-xl border border-[var(--glass-border)] rounded-[var(--radius-2xl)] shadow-[var(--shadow-md)] p-6">
           <div className="flex items-center justify-between mb-6">
@@ -119,7 +110,7 @@ export function ExportModal({ isOpen, onClose, onExport }: ExportModalProps) {
             </button>
             <button
               onClick={handleExport}
-              className="flex-1 px-6 py-3 rounded-[var(--radius-2xl)] bg-[var(--accent-color)] text-white font-semibold hover:brightness-110 hover:-translate-y-0.5 shadow-[var(--shadow-sm)] transition-all duration-200"
+              className="flex-1 px-6 py-3 rounded-[var(--radius-2xl)] bg-[var(--accent-color)] text-white font-semibold hover:brightness-110 active:brightness-95 shadow-[var(--shadow-sm)] transition-all duration-200"
             >
               导出
             </button>

@@ -1,89 +1,69 @@
 'use client';
 
-import { useEffect, useCallback } from 'react';
+import { useEffect } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { settingsStore } from '@/lib/store/settings-store';
 
-/**
- * ScrollPositionManager - Maintains scroll position across navigation and refreshes
- * Uses sessionStorage to persist scroll state per URL
- */
+// An infinite list may not be tall enough yet. Retry only when it grows,
+// and give control back immediately when the user starts interacting.
+function restorePosition(target: number) {
+  const inputs = ['pointerdown', 'wheel', 'touchstart', 'keydown'];
+  function stop() {
+    observer.disconnect();
+    window.clearTimeout(timeout);
+    for (const type of inputs) window.removeEventListener(type, stop, true);
+  }
+
+  function restore() {
+    const root = document.documentElement;
+    const available = Math.max(0, root.scrollHeight - root.clientHeight);
+    const top = Math.min(target, available);
+    if (Math.abs(window.scrollY - top) > 1) window.scrollTo({ top, behavior: 'instant' });
+    if (available >= target - 1) stop();
+  }
+
+  const observer = new ResizeObserver(restore);
+  const timeout = window.setTimeout(stop, 2000);
+  for (const type of inputs) window.addEventListener(type, stop, { capture: true, passive: true });
+  observer.observe(document.body);
+  restore();
+  return stop;
+}
+
 export function ScrollPositionManager() {
-    const pathname = usePathname();
-    const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const params = new URLSearchParams(useSearchParams().toString());
+  // Episode selection updates the URL in place without leaving the player.
+  if (pathname === '/player') params.delete('episode');
+  const key = 'scroll-pos:' + pathname + (params.size ? '?' + params : '');
 
-    // Create a unique key for the current page including search params
-    const getPageKey = useCallback(() => {
-        const params = searchParams.toString();
-        return `scroll-pos:${pathname}${params ? '?' + params : ''}`;
-    }, [pathname, searchParams]);
+  useEffect(() => {
+    const saved = Number(sessionStorage.getItem(key));
+    if (!location.hash && Number.isFinite(saved) && saved > 0 && settingsStore.getSettings().rememberScrollPosition) {
+      return restorePosition(saved);
+    }
+  }, [key]);
 
-    // Restoration logic
-    useEffect(() => {
-        const settings = settingsStore.getSettings();
-        if (!settings.rememberScrollPosition) return;
+  useEffect(() => {
+    let timeout: number;
+    function save() {
+      if (!settingsStore.getSettings().rememberScrollPosition) return;
+      if (window.scrollY > 0) sessionStorage.setItem(key, String(window.scrollY));
+      else sessionStorage.removeItem(key);
+    }
+    function handleScroll() {
+      window.clearTimeout(timeout);
+      timeout = window.setTimeout(save, 250);
+    }
 
-        const key = getPageKey();
-        const savedPos = sessionStorage.getItem(key);
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('pagehide', save);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('pagehide', save);
+      window.clearTimeout(timeout);
+    };
+  }, [key]);
 
-        if (savedPos) {
-            const position = parseInt(savedPos, 10);
-            if (!isNaN(position) && position > 0) {
-                // We use multiple attempts to restore scroll because content might be loading dynamically
-                // (e.g., search results, movie grids)
-
-                // Keep trying until we actually scroll there or a timeout occurs
-                let attempts = 0;
-                const maxAttempts = 10;
-
-                const tryScroll = () => {
-                    const currentScroll = window.scrollY;
-                    window.scrollTo(0, position);
-                    attempts++;
-
-                    // Verify if we actually reached the target position (with some wiggle room)
-                    const reached = Math.abs(window.scrollY - position) < 10;
-
-                    if (!reached && attempts < maxAttempts) {
-                        // If we didn't reach it, it's likely because the page height hasn't caught up yet
-                        setTimeout(tryScroll, 200);
-                    }
-                };
-
-                const timerId = setTimeout(tryScroll, 100);
-                return () => clearTimeout(timerId);
-            }
-        }
-    }, [getPageKey, pathname, searchParams]); // Run on navigation
-
-    // Saving logic
-    useEffect(() => {
-        let timeoutId: NodeJS.Timeout;
-
-        const handleScroll = () => {
-            const settings = settingsStore.getSettings();
-            if (!settings.rememberScrollPosition) return;
-
-            // Debounce saving to avoid excessive writes to sessionStorage
-            clearTimeout(timeoutId);
-            timeoutId = setTimeout(() => {
-                const key = getPageKey();
-                // Only save if we have scrolled
-                if (window.scrollY > 0) {
-                    sessionStorage.setItem(key, window.scrollY.toString());
-                } else {
-                    sessionStorage.removeItem(key);
-                }
-            }, 500);
-        };
-
-        window.addEventListener('scroll', handleScroll, { passive: true });
-
-        return () => {
-            window.removeEventListener('scroll', handleScroll);
-            clearTimeout(timeoutId);
-        };
-    }, [getPageKey]);
-
-    return null;
+  return null;
 }

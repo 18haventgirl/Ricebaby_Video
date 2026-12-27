@@ -22,6 +22,12 @@ select,
 
 html {
     scroll-behavior: auto;
+    /* Keep viewport-centered controls in place when a dialog or a short list removes the scrollbar. */
+    scrollbar-gutter: stable;
+}
+
+@supports not (scrollbar-gutter: stable) {
+    html { overflow-y: scroll; }
 }
 
 /* Focus Styles */
@@ -113,15 +119,6 @@ nav:where(.sticky, .fixed),
     transform: translateZ(0);
 }
 
-/* [class*="grid"]>* {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 400px;
-} */
-
-[class*="grid"]>a {
-    animation: fadeInUp 0.2s ease-out;
-}
-
 @supports (content-visibility: auto) {
     img {
         content-visibility: auto;
@@ -154,8 +151,7 @@ body.tv-mode [data-focusable]:focus {
     outline: 3px solid var(--accent-color);
     outline-offset: 4px;
     box-shadow: 0 0 0 6px rgba(0, 122, 255, 0.2);
-    transform: scale(1.03);
-    transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
+    transition: box-shadow 0.15s ease-out;
 }
 
 body.tv-mode {

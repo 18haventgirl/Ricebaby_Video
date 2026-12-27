@@ -66,27 +66,22 @@ export function IPTVSourceManager() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-[var(--text-color)]">
-          直播源管理
-        </h3>
-        <div className="flex gap-2 flex-wrap justify-end">
-          {sources.length > 0 && <button
-            onClick={() => refreshSources()}
-            disabled={isLoading || sources.length === 0}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[var(--glass-bg)] border border-[var(--glass-border)] rounded-[var(--radius-2xl)] text-[var(--text-color-secondary)] hover:text-[var(--accent-color)] hover:border-[var(--accent-color)]/30 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Icons.RefreshCw size={12} className={isLoading ? 'animate-spin' : ''} />
-            刷新
-          </button>}
-          {!showAdd && <button
-            onClick={() => setShowAdd(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[var(--accent-color)] text-white rounded-[var(--radius-2xl)] hover:opacity-90 transition-all cursor-pointer"
-          >
-            <Icons.Plus size={12} />
-            添加源
-          </button>}
-        </div>
+      <div className="flex gap-2 flex-wrap">
+        {sources.length > 0 && <button
+          onClick={() => refreshSources()}
+          disabled={isLoading || sources.length === 0}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[var(--glass-bg)] border border-[var(--glass-border)] rounded-[var(--radius-2xl)] text-[var(--text-color-secondary)] hover:text-[var(--accent-color)] hover:border-[var(--accent-color)]/30 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <Icons.RefreshCw size={12} className={isLoading ? 'animate-spin' : ''} />
+          刷新
+        </button>}
+        {!showAdd && <button
+          onClick={() => setShowAdd(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs bg-[var(--accent-color)] text-white rounded-[var(--radius-2xl)] hover:opacity-90 transition-all cursor-pointer"
+        >
+          <Icons.Plus size={12} />
+          添加源
+        </button>}
       </div>
 
       {/* Add Source Form */}

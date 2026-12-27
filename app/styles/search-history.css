@@ -73,7 +73,7 @@
     color: var(--text-color-secondary);
     cursor: pointer;
     flex-shrink: 0;
-    transition: all 0.2s ease;
+    transition: background-color .16s, color .16s;
     z-index: 1;
 }
 
@@ -81,11 +81,10 @@
     background: rgba(128, 128, 128, 0.2);
     background: color-mix(in srgb, var(--text-color-secondary) 20%, transparent);
     color: var(--text-color);
-    transform: scale(1.1);
 }
 
 .search-history-remove:active {
-    transform: scale(0.95);
+    background: var(--glass-border);
 }
 
 /* Animations */
