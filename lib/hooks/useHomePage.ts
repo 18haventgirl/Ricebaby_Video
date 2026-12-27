@@ -41,6 +41,7 @@ export function useHomePage() {
     // Search stream hook
     const {
         loading,
+        searchIssue,
         results,
         availableSources,
         completedSources,
@@ -53,10 +54,7 @@ export function useHomePage() {
         loadMore,
         hasMore,
         loadingMore,
-    } = useParallelSearch(
-        saveToCache,
-        onUrlUpdate
-    );
+    } = useParallelSearch(onUrlUpdate, saveToCache);
 
     // Core search execution function - extracted to eliminate duplication
     const executeSearch = useCallback((searchQuery: string) => {
@@ -174,6 +172,7 @@ export function useHomePage() {
         hasSearched,
         noSources,
         loading,
+        searchIssue,
         results,
         availableSources,
         completedSources,

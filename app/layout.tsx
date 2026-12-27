@@ -102,7 +102,8 @@ export default function RootLayout({
               <ScrollPositionManager />
             </PasswordGate>
           </TVProvider>
-          {process.env.VERCEL === '1' && <Analytics />}
+          {/* The Cloudflare Pages adapter also runs a Vercel build. */}
+          {process.env.VERCEL === '1' && process.env.CF_PAGES !== '1' && <Analytics />}
           <ServiceWorkerRegister />
         </ThemeProvider>
 

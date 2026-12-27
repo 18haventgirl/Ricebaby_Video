@@ -1,12 +1,14 @@
-import { Video } from '@/lib/types';
+import type { Video } from '@/lib/types';
 import { getSourceName } from '@/lib/utils/source-names';
 import { calculateRelevanceScore, hasMinimumMatch } from '@/lib/utils/search';
 import { settingsStore } from '@/lib/store/settings-store';
 
+type StreamVideo = Video & { vod_class?: string; sourceDisplayName?: string };
+
 /**
  * Check if a video's category matches any blocked keyword.
  */
-function isCategoryBlocked(video: any, blockedCategories: string[]): boolean {
+function isCategoryBlocked(video: StreamVideo, blockedCategories: string[]): boolean {
     if (blockedCategories.length === 0) return false;
     const typeName = (video.type_name || video.vod_class || '').toLowerCase();
     return blockedCategories.some(cat => typeName.includes(cat.toLowerCase()));
@@ -36,28 +38,25 @@ export async function processSearchStream({
     const decoder = new TextDecoder();
     let buffer = '';
     let timeoutId: NodeJS.Timeout | null = null;
-    let isCompleted = false;
-
-    // Auto-complete if no progress for 3 seconds
+    // Allow slower sources to reach the API's 20-second deadline before giving up.
     const resetTimeout = () => {
         if (timeoutId) clearTimeout(timeoutId);
-
         timeoutId = setTimeout(() => {
-            if (!isCompleted) {
-
-                isCompleted = true;
-                onComplete();
-            }
-        }, 3000);
+            void reader.cancel().catch(() => {});
+        }, 25000);
     };
 
     try {
-        resetTimeout(); // Start initial timeout
+        resetTimeout();
         const blockedCategories = settingsStore.getSettings().blockedCategories;
 
         while (true) {
             const { done, value } = await reader.read();
-            if (done) break;
+            if (done) {
+                // Only a complete event may publish this batch to the search cache.
+                onError('Search stream ended before completion');
+                return;
+            }
 
             buffer += decoder.decode(value, { stream: true });
             const lines = buffer.split('\n');
@@ -74,9 +73,9 @@ export async function processSearchStream({
                         resetTimeout();
                     } else if (data.type === 'videos') {
                         const newVideos: Video[] = data.videos
-                            .filter((video: any) => hasMinimumMatch(video.vod_name, currentQuery))
-                            .filter((video: any) => !isCategoryBlocked(video, blockedCategories))
-                            .map((video: any) => ({
+                            .filter((video: StreamVideo) => hasMinimumMatch(video.vod_name, currentQuery))
+                            .filter((video: StreamVideo) => !isCategoryBlocked(video, blockedCategories))
+                            .map((video: StreamVideo) => ({
                                 ...video,
                                 sourceName: video.sourceDisplayName || getSourceName(video.source),
                                 isNew: true,
@@ -91,24 +90,22 @@ export async function processSearchStream({
                         onProgress(data.completedSources, data.totalVideosFound);
                         resetTimeout();
                     } else if (data.type === 'complete') {
-                        if (timeoutId) clearTimeout(timeoutId);
-                        isCompleted = true;
                         if (data.maxPageCount && onPageInfo) {
                             onPageInfo(data.maxPageCount);
                         }
                         onComplete();
+                        return;
                     } else if (data.type === 'error') {
                         onError(data.message);
+                        return;
                     }
                 } catch (error) {
                     console.error('Error parsing stream data:', error);
                 }
             }
         }
-    } catch (error) {
-        if (timeoutId) clearTimeout(timeoutId);
-        throw error;
     } finally {
         if (timeoutId) clearTimeout(timeoutId);
+        reader.releaseLock();
     }
 }

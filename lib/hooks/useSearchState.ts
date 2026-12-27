@@ -1,8 +1,11 @@
 import { useState, useRef, useCallback } from 'react';
 import { Video, SourceBadge } from '@/lib/types';
 
+export type SearchIssue = 'cancelled' | 'failed' | null;
+
 export function useSearchState() {
     const [loading, setLoading] = useState(false);
+    const [searchIssue, setSearchIssue] = useState<SearchIssue>(null);
     const [results, setResults] = useState<Video[]>([]);
     const [availableSources, setAvailableSources] = useState<SourceBadge[]>([]);
     const [completedSources, setCompletedSources] = useState(0);
@@ -15,6 +18,7 @@ export function useSearchState() {
 
     const resetState = useCallback(() => {
         setLoading(false);
+        setSearchIssue(null);
         setResults([]);
         setAvailableSources([]);
         setCompletedSources(0);
@@ -28,6 +32,7 @@ export function useSearchState() {
 
     const startSearch = useCallback((query: string) => {
         setLoading(true);
+        setSearchIssue(null);
         setResults([]);
         setAvailableSources([]);
         setCompletedSources(0);
@@ -42,6 +47,8 @@ export function useSearchState() {
     return {
         loading,
         setLoading,
+        searchIssue,
+        setSearchIssue,
         results,
         setResults,
         availableSources,
