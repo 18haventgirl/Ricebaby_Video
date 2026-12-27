@@ -12,6 +12,7 @@ import { IPTVPlayer } from '@/components/iptv/IPTVPlayer';
 import { Icons } from '@/components/ui/Icon';
 import { hasPermission, getSession } from '@/lib/store/auth-store';
 import Link from 'next/link';
+import { EditorDialog } from '@/components/ui/EditorDialog';
 import { Navbar } from '@/components/layout/Navbar';
 import type { M3UChannel } from '@/lib/utils/m3u-parser';
 
@@ -52,22 +53,21 @@ export default function IPTVPage() {
       <main className="site-width live-content">
         <div className="section-heading">
           <h1>直播{cachedChannels.length > 0 && <small>{cachedChannels.length} 个频道</small>}</h1>
-          {canManageSources && (sources.length > 0 || showManager) && (
-            <button className="glass-pill" aria-expanded={showManager} onClick={() => setShowManager(!showManager)}>
-              <Icons.Settings size={16} />{showManager ? "完成" : "管理源"}
+          {canManageSources && sources.length > 0 && (
+            <button className="glass-pill" aria-haspopup="dialog" aria-expanded={showManager} onClick={() => setShowManager(true)}>
+              <Icons.Settings size={16} />管理源
             </button>
           )}
         </div>
 
-        {/* Source Manager (collapsible) */}
         {showManager && (
-          <div className="live-panel source-editor">
+          <EditorDialog className="source-editor" title="直播源管理" onClose={() => setShowManager(false)}>
             <IPTVSourceManager />
-          </div>
+          </EditorDialog>
         )}
 
         {/* Loading State */}
-        {isLoading && (
+        {isLoading && !cachedChannels.length && (
           <div className="text-center py-16">
             <div className="w-10 h-10 border-2 border-[var(--accent-color)]/30 border-t-[var(--accent-color)] rounded-full animate-spin mx-auto mb-4" />
             <p className="text-sm text-[var(--text-color-secondary)]">正在加载频道列表...</p>
@@ -75,7 +75,7 @@ export default function IPTVPage() {
         )}
 
         {/* Channel Grid */}
-        {!isLoading && !cachedChannels.length && !showManager && (
+        {!isLoading && !cachedChannels.length && (
           <section className="live-panel empty-search">
             <Icons.TV size={42} />
             <h2>{sources.length ? "暂无可用频道" : "还没有直播频道"}</h2>
@@ -83,13 +83,13 @@ export default function IPTVPage() {
               ? "检查直播源地址，或刷新频道列表。"
               : "添加 M3U 或 JSON 播放列表，在这里浏览直播频道。"}</p>
             {canManageSources && !sources.length && (
-              <button className="glass-pill lens" onClick={() => setShowManager(true)}>
+              <button className="glass-pill lens" aria-haspopup="dialog" onClick={() => setShowManager(true)}>
                 <Icons.Plus size={16} />添加直播源
               </button>
             )}
           </section>
         )}
-        {!isLoading && cachedChannels.length > 0 && (
+        {cachedChannels.length > 0 && (
           <div className="live-panel">
             <IPTVChannelGrid
               channels={cachedChannels}

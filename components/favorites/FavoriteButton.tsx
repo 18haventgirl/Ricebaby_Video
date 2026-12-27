@@ -39,7 +39,6 @@ export const FavoriteButton = memo<FavoriteButtonProps>(({
     isPremium = false,
 }) => {
     const { isFavorite, toggleFavorite } = useFavorites(isPremium);
-    const [isAnimating, setIsAnimating] = useState(false);
     const [isFav, setIsFav] = useState(false);
 
     // Sync with store on mount and when dependencies change
@@ -51,7 +50,6 @@ export const FavoriteButton = memo<FavoriteButtonProps>(({
         e.preventDefault();
         e.stopPropagation();
 
-        setIsAnimating(true);
         const newState = toggleFavorite({
             videoId,
             source,
@@ -64,7 +62,6 @@ export const FavoriteButton = memo<FavoriteButtonProps>(({
         });
         setIsFav(newState);
 
-        setTimeout(() => setIsAnimating(false), 300);
     }, [videoId, source, title, poster, sourceName, type, year, remarks, toggleFavorite]);
 
     return (
@@ -75,10 +72,9 @@ export const FavoriteButton = memo<FavoriteButtonProps>(({
         p-2 rounded-full
         bg-[var(--glass-bg)] backdrop-blur-[8px]
         border border-[var(--glass-border)]
-        hover:scale-110 active:scale-95
-        transition-all duration-200 ease-out
+        hover:border-red-400 active:brightness-90
+        transition-[border-color,filter] duration-150
         cursor-pointer
-        ${isAnimating ? 'scale-125' : ''}
         ${className}
       `}
             aria-label={isFav ? '取消收藏' : '收藏'}
@@ -86,9 +82,7 @@ export const FavoriteButton = memo<FavoriteButtonProps>(({
         >
             {isFav ? (
                 <span
-                    className="transition-transform duration-200"
                     style={{
-                        transform: isAnimating ? 'scale(1.2)' : 'scale(1)',
                         filter: 'drop-shadow(0 0 4px rgba(239, 68, 68, 0.5))',
                         display: 'flex',
                     }}

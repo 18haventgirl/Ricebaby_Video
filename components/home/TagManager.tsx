@@ -1,4 +1,5 @@
-import { Check, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { EditorDialog } from '@/components/ui/EditorDialog';
+import { RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { DragEndEvent } from '@dnd-kit/core';
 import { TagInput } from './TagInput';
 import { TagList } from './TagList';
@@ -15,16 +16,16 @@ interface TagManagerProps {
   tags: Tag[];
   selectedTag: string;
   showTagManager: boolean;
-  newTagInput: string;
-  justAddedTag: boolean;
+  newTagInput?: string;
+  justAddedTag?: boolean;
   onTagSelect: (tagId: string) => void;
   onTagDelete: (tagId: string) => void;
   onToggleManager: () => void;
   onRestoreDefaults: () => void;
-  onNewTagInputChange: (value: string) => void;
-  onAddTag: () => void;
+  onNewTagInputChange?: (value: string) => void;
+  onAddTag?: () => void;
   onDragEnd: (event: DragEndEvent) => void;
-  onJustAddedTagHandled: () => void;
+  onJustAddedTagHandled?: () => void;
   isLoadingTags?: boolean;
   recommendTag?: RecommendTagConfig;
 }
@@ -34,8 +35,8 @@ export function TagManager({
   tags,
   selectedTag,
   showTagManager,
-  newTagInput,
-  justAddedTag,
+  newTagInput = '',
+  justAddedTag = false,
   onTagSelect,
   onTagDelete,
   onToggleManager,
@@ -47,37 +48,35 @@ export function TagManager({
   isLoadingTags,
   recommendTag,
 }: TagManagerProps) {
+  const listProps = {
+    tags, selectedTag, onTagSelect, onTagDelete, onDragEnd, onJustAddedTagHandled,
+  };
+
   return (
-    <div className="filters" data-editing={showTagManager}>
+    <div className="filters">
       {children}
       {isLoadingTags ? (
         <div className="tag-loading" role="status">加载标签…</div>
       ) : (
-        <TagList
-          tags={tags}
-          selectedTag={selectedTag}
-          showTagManager={showTagManager}
-          justAddedTag={justAddedTag}
-          onTagSelect={onTagSelect}
-          onTagDelete={onTagDelete}
-          onDragEnd={onDragEnd}
-          onJustAddedTagHandled={onJustAddedTagHandled}
-          recommendTag={recommendTag}
-        />
+        <TagList {...listProps} showTagManager={false} justAddedTag={false} recommendTag={recommendTag} />
       )}
-      <button className="glass-pill edit-tags" onClick={onToggleManager} disabled={isLoadingTags}
-        aria-label={showTagManager ? "完成" : "管理标签"} aria-expanded={showTagManager} data-focusable>
-        {showTagManager ? <Check size={18} /> : <SlidersHorizontal size={18} />}
-        <span>{showTagManager ? "完成" : "管理标签"}</span>
+      <button className="glass-pill edit-tags" onClick={onToggleManager} disabled={isLoadingTags || !tags.length}
+        aria-label="管理标签" aria-haspopup="dialog" aria-expanded={showTagManager} data-focusable>
+        <SlidersHorizontal size={18} />
+        <span>管理标签</span>
       </button>
       {showTagManager && (
-        <div className="edit-fields">
-          <TagInput newTagInput={newTagInput} onNewTagInputChange={onNewTagInputChange} onAddTag={onAddTag}
-            duplicate={tags.some(tag => tag.label === newTagInput.trim())} />
-          <button className="glass-pill" onClick={onRestoreDefaults}><RotateCcw size={15} />恢复默认</button>
-        </div>
+        <EditorDialog className="tag-editor" title="管理标签" onClose={onToggleManager}>
+          <div className="edit-fields">
+            {onNewTagInputChange && onAddTag && (
+              <TagInput newTagInput={newTagInput} onNewTagInputChange={onNewTagInputChange} onAddTag={onAddTag}
+                duplicate={tags.some(tag => tag.label === newTagInput.trim())} />
+            )}
+            <button className="glass-pill" onClick={onRestoreDefaults}><RotateCcw size={15} />恢复默认</button>
+          </div>
+          <TagList {...listProps} showTagManager justAddedTag={justAddedTag} />
+        </EditorDialog>
       )}
     </div>
   );
 }
-

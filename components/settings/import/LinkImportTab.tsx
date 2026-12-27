@@ -114,7 +114,7 @@ export function LinkImportTab({ onImport }: LinkImportTabProps) {
 
                         <button
                             onClick={handleConfirmImport}
-                            className="w-full py-3 rounded-[var(--radius-2xl)] bg-[var(--accent-color)] text-white font-semibold hover:brightness-110 shadow-[var(--shadow-md)] transition-all active:scale-[0.98]"
+                            className="w-full py-3 rounded-[var(--radius-2xl)] bg-[var(--accent-color)] text-white font-semibold hover:brightness-110 shadow-[var(--shadow-md)] transition-all active:brightness-95"
                         >
                             确认导入 {preview.totalCount} 个源
                         </button>

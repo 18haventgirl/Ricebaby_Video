@@ -34,7 +34,7 @@ interface TagListProps {
     onTagSelect: (tagId: string) => void;
     onTagDelete: (tagId: string) => void;
     onDragEnd: (event: DragEndEvent) => void;
-    onJustAddedTagHandled: () => void;
+    onJustAddedTagHandled?: () => void;
     recommendTag?: RecommendTagConfig;
 }
 
@@ -83,22 +83,28 @@ export function TagList({
         const track = scrollContainerRef.current;
         if (!track) return;
         if (justAddedTag) {
-            track.lastElementChild?.scrollIntoView({ block: "nearest", inline: "nearest" });
-            onJustAddedTagHandled();
+            track.scrollTop = track.scrollHeight;
+            onJustAddedTagHandled?.();
         } else if (!showTagManager) {
             const selected = track.querySelector<HTMLElement>('[aria-pressed="true"]');
             if (selected) {
-                const x = selected.getBoundingClientRect().left - track.getBoundingClientRect().left;
-                if (x < 34 || x + selected.offsetWidth > track.clientWidth - 34) {
-                    track.scrollLeft += x - (track.clientWidth - selected.offsetWidth) / 2;
-                }
+                // Only reveal the clipped edge. Never scroll the document or recenter a visible tag.
+                const bounds = track.getBoundingClientRect();
+                const item = selected.getBoundingClientRect();
+                const left = item.left - bounds.left - 40;
+                const right = item.right - bounds.right + 40;
+                if (left < 0) track.scrollLeft += left;
+                else if (right > 0) track.scrollLeft += right;
             }
         }
     }, [selectedTag, showTagManager, justAddedTag, onJustAddedTagHandled]);
 
     function scroll(direction: number) {
         const track = scrollContainerRef.current;
-        if (track) track.scrollBy({ left: direction * track.clientWidth * .8 });
+        if (track) track.scrollBy({
+            left: direction * track.clientWidth * .8,
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
     }
     const handleDragStart = (event: DragStartEvent) => {
         setActiveId(event.active.id as string);
@@ -123,7 +129,7 @@ export function TagList({
               {edges.left && !showTagManager && (
                 <button className="tag-step prev" aria-label="向左滚动标签" onClick={() => scroll(-1)}><ChevronLeft size={19} /></button>
               )}
-              <div ref={scrollContainerRef} className="tag-track scrollbar-hide"
+              <div ref={scrollContainerRef} className={showTagManager ? "tag-track" : "tag-track scrollbar-hide"}
                 data-prev={edges.left && !showTagManager} data-next={edges.right && !showTagManager}
                 role="group" aria-label="标签">
                 {recommendTag && !showTagManager && (

@@ -34,7 +34,7 @@ export function ThemeSwitcher() {
       onKeyDown={e => {
         if (e.key === 'Escape') {
           setOpen(false);
-          trigger.current?.focus();
+          trigger.current?.focus({ preventScroll: true });
         }
       }}
     >
@@ -46,7 +46,7 @@ export function ThemeSwitcher() {
         <div className="theme-options" role="group" aria-label="外观">
           {options.map(({ value, label, icon: ItemIcon }) => (
             <button key={value} aria-pressed={value === theme} data-focusable
-              onClick={() => { setTheme(value); setOpen(false); trigger.current?.focus(); }}>
+              onClick={() => { setTheme(value); setOpen(false); trigger.current?.focus({ preventScroll: true }); }}>
               <ItemIcon size={17} />{label}{value === theme && <Check size={16} />}
             </button>
           ))}

@@ -1,160 +1,84 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Tag } from '@/components/home/SortableTag';
-import { DragEndEvent } from '@dnd-kit/core';
+import { useEffect, useState } from 'react';
+import type { DragEndEvent } from '@dnd-kit/core';
 import { arrayMove } from '@dnd-kit/sortable';
+import type { Tag } from '@/components/home/SortableTag';
 import { PREMIUM_STORAGE_KEY } from '@/lib/constants/premium-tags';
+import { settingsStore } from '@/lib/store/settings-store';
 
-export function usePremiumTagManager() {
-    const [tags, setTags] = useState<Tag[]>([]);
-    const [selectedTag, setSelectedTag] = useState('recommend');
-    const [showTagManager, setShowTagManager] = useState(false);
-    const [newTagInput, setNewTagInput] = useState('');
-    const [justAddedTag, setJustAddedTag] = useState(false);
-    const [loading, setLoading] = useState(true);
+const recommend: Tag = { id: 'recommend', label: '今日推荐', value: '' };
 
-    // Fetch tags from API
-    useEffect(() => {
-        const fetchTags = async () => {
-            try {
-                setLoading(true);
-                // We need to send the enabled sources to the API
-                // Dynamically import settingsStore to avoid initialization issues
-                const { settingsStore } = await import('@/lib/store/settings-store');
-                const settings = settingsStore.getSettings();
-                const enabledSources = settings.premiumSources.filter(s => s.enabled);
+// Keep the existing saved order, using current category IDs and values.
+function orderedTags(defaults: Tag[]) {
+  try {
+    const saved: Tag[] = JSON.parse(localStorage.getItem(PREMIUM_STORAGE_KEY) || '[]');
+    const order = new Map(saved.map((tag, index) => [tag.id, index]));
+    return [...defaults].sort((a, b) => (order.get(a.id) ?? saved.length) - (order.get(b.id) ?? saved.length));
+  } catch {
+    return defaults;
+  }
+}
 
-                const response = await fetch('/api/premium/types', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        sources: enabledSources
-                    })
-                });
+export function usePremiumTagManager(enabled: boolean) {
+  const [defaults, setDefaults] = useState<Tag[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [selectedTag, setSelectedTag] = useState(recommend.id);
+  const [showTagManager, setShowTagManager] = useState(false);
 
-                const data = await response.json();
-
-                if (data.tags && Array.isArray(data.tags)) {
-                    // Load saved order from local storage
-                    const savedTagsJson = localStorage.getItem(PREMIUM_STORAGE_KEY);
-                    if (savedTagsJson) {
-                        try {
-                            const savedTags = JSON.parse(savedTagsJson);
-                            // Merge API tags with saved order
-                            // 1. Keep saved tags that still exist in API
-                            // 2. Add new API tags to the end
-                            const apiTagMap = new Map<string, Tag>();
-                            if (Array.isArray(data.tags)) {
-                                data.tags.forEach((t: Tag) => apiTagMap.set(t.id, t));
-                            }
-
-                            const mergedTags: Tag[] = [];
-                            const processedIds = new Set<string>();
-
-                            // Process saved tags
-                            if (Array.isArray(savedTags)) {
-                                savedTags.forEach((savedTag: Tag) => {
-                                    if (apiTagMap.has(savedTag.id)) {
-                                        mergedTags.push(apiTagMap.get(savedTag.id)!);
-                                        processedIds.add(savedTag.id);
-                                    }
-                                });
-                            }
-
-                            // Add remaining API tags
-                            data.tags.forEach((tag: Tag) => {
-                                if (!processedIds.has(tag.id)) {
-                                    mergedTags.push(tag);
-                                }
-                            });
-
-                            setTags(mergedTags);
-                        } catch (e) {
-                            console.error('Failed to parse saved tags', e);
-                            setTags(data.tags);
-                        }
-                    } else {
-                        setTags(data.tags);
-                    }
-                }
-            } catch (error) {
-                console.error('Failed to fetch premium tags:', error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchTags();
-    }, []);
-
-    // Save tags to local storage whenever they change
-    useEffect(() => {
-        if (tags.length > 0 && !loading) {
-            localStorage.setItem(PREMIUM_STORAGE_KEY, JSON.stringify(tags));
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    const sources = settingsStore.getSettings().premiumSources.filter(source => source.enabled);
+    async function load() {
+      let categories = [recommend];
+      try {
+        const response = await fetch('/api/premium/types', {
+          method: 'POST', signal: controller.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sources }),
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (Array.isArray(data.tags) && data.tags.length) categories = data.tags;
         }
-    }, [tags, loading]);
+      } catch { /* Keep recommendations available when the category request fails. */ }
+      if (controller.signal.aborted) return;
+      setDefaults(categories);
+      setTags(orderedTags(categories));
+    }
+    load();
+    return () => controller.abort();
+  }, [enabled]);
 
-    const handleAddTag = () => {
-        // Custom tag adding is disabled for dynamic tags mode as we fetch all available tags
-        // But we keep the function signature for compatibility
-    };
+  function save(next: Tag[]) {
+    setTags(next);
+    localStorage.setItem(PREMIUM_STORAGE_KEY, JSON.stringify(next));
+  }
 
-    const handleDeleteTag = (tagId: string) => {
-        // Instead of deleting, we could hide it, but for now let's just remove it from the list
-        // It will reappear if local storage is cleared or if we implement a "hidden tags" feature
-        // For now, simple removal from current view
-        const newTags = tags.filter((t) => t.id !== tagId);
-        setTags(newTags);
+  function handleDeleteTag(id: string) {
+    if (tags.length <= 1) return;
+    const next = tags.filter(tag => tag.id !== id);
+    if (selectedTag === id) setSelectedTag(next[0].id);
+    save(next);
+  }
 
-        if (selectedTag === tagId) {
-            setSelectedTag(newTags[0]?.id || '');
-        }
-    };
+  function handleRestoreDefaults() {
+    // These tags belong to the user's enabled sources. The generic GET endpoint
+    // uses a different source set and could replace the entire strip.
+    localStorage.removeItem(PREMIUM_STORAGE_KEY);
+    setTags(defaults);
+    setSelectedTag(recommend.id);
+    setShowTagManager(false);
+  }
 
-    const handleRestoreDefaults = async () => {
-        setLoading(true);
-        localStorage.removeItem(PREMIUM_STORAGE_KEY);
-        try {
-            const response = await fetch('/api/premium/types');
-            const data = await response.json();
-            if (data.tags) {
-                setTags(data.tags);
-                setSelectedTag('recommend');
-            }
-        } catch (error) {
-            console.error('Failed to restore tags:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    if (!over || active.id === over.id) return;
+    const from = tags.findIndex(tag => tag.id === active.id);
+    const to = tags.findIndex(tag => tag.id === over.id);
+    if (from >= 0 && to >= 0) save(arrayMove(tags, from, to));
+  }
 
-    const handleDragEnd = (event: DragEndEvent) => {
-        const { active, over } = event;
-
-        if (over && active.id !== over.id) {
-            setTags((items) => {
-                const oldIndex = items.findIndex((item) => item.id === active.id);
-                const newIndex = items.findIndex((item) => item.id === over.id);
-                return arrayMove(items, oldIndex, newIndex);
-            });
-        }
-    };
-
-    return {
-        tags,
-        selectedTag,
-        newTagInput,
-        showTagManager,
-        justAddedTag,
-        loading,
-        setSelectedTag,
-        setNewTagInput,
-        setShowTagManager,
-        setJustAddedTag,
-        handleAddTag,
-        handleDeleteTag,
-        handleRestoreDefaults,
-        handleDragEnd,
-    };
+  return {
+    tags, selectedTag, showTagManager, loading: enabled && !tags.length,
+    setSelectedTag, setShowTagManager, handleDeleteTag, handleRestoreDefaults, handleDragEnd,
+  };
 }

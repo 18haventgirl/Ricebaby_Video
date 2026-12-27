@@ -101,7 +101,7 @@ export function AddSourceModal({ isOpen, onClose, onAdd, existingIds, initialVal
               </button>
               <button
                 type="submit"
-                className="flex-1 px-6 py-3 rounded-[var(--radius-2xl)] bg-[var(--accent-color)] text-white font-semibold hover:brightness-110 hover:-translate-y-0.5 shadow-[var(--shadow-sm)] transition-all duration-200"
+                className="flex-1 px-6 py-3 rounded-[var(--radius-2xl)] bg-[var(--accent-color)] text-white font-semibold hover:brightness-110 active:brightness-95 shadow-[var(--shadow-sm)] transition-all duration-200"
               >
                 {initialValues ? "保存" : "添加"}
               </button>

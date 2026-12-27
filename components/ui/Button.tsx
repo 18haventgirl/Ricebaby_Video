@@ -11,7 +11,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
   className = '',
   ...props
 }, ref) => {
-  const baseStyles = "inline-flex items-center justify-center px-4 py-2.5 md:px-6 md:py-3 font-semibold text-sm md:text-base transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] touch-manipulation cursor-pointer";
+  const baseStyles = "inline-flex items-center justify-center px-4 py-2.5 md:px-6 md:py-3 font-semibold text-sm md:text-base transition-[background-color,color,filter,box-shadow] duration-150 disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] touch-manipulation cursor-pointer";
 
   const variants = {
     primary: `
@@ -22,7 +22,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
       shadow-[0_2px_8px_color-mix(in_srgb,var(--shadow-color)_50%,transparent)]
       hover:brightness-110 
       hover:shadow-[0_4px_12px_color-mix(in_srgb,var(--shadow-color)_70%,transparent)]
-      active:scale-[0.98] 
       active:brightness-95
     `,
     secondary: `
@@ -36,13 +35,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(({
       text-[var(--text-color)]
       shadow-[0_2px_8px_color-mix(in_srgb,var(--shadow-color)_50%,transparent)]
       hover:shadow-[0_4px_12px_color-mix(in_srgb,var(--shadow-color)_70%,transparent)]
-      active:scale-[0.98]
+      active:brightness-95
     `,
     ghost: `
       bg-transparent
       text-[var(--text-color)]
       hover:bg-[var(--glass-border)]
-      active:scale-[0.98]
+      active:brightness-95
     `,
   };
 

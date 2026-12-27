@@ -5,6 +5,7 @@
  * Uses pagination to handle large playlists without freezing.
  */
 
+import Image from 'next/image';
 import { useState, useMemo } from 'react';
 import { Icons } from '@/components/ui/Icon';
 import type { M3UChannel } from '@/lib/utils/m3u-parser';
@@ -29,15 +30,16 @@ export function IPTVChannelGrid({ channels, groups, onSelect, activeChannel, cha
 
   const hasMultipleSources = sources && sources.length > 1 && channelsBySource;
 
-  // Get effective channels and groups based on selected source
-  const { effectiveChannels, effectiveGroups } = useMemo(() => {
-    if (!hasMultipleSources || !selectedSourceId) {
-      return { effectiveChannels: channels, effectiveGroups: groups };
+  const effectiveChannels = hasMultipleSources && selectedSourceId
+    ? channelsBySource[selectedSourceId]?.channels ?? channels : channels;
+  const groupCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const { group } of effectiveChannels) {
+      if (group) counts.set(group, (counts.get(group) ?? 0) + 1);
     }
-    const sourceData = channelsBySource[selectedSourceId];
-    if (!sourceData) return { effectiveChannels: channels, effectiveGroups: groups };
-    return { effectiveChannels: sourceData.channels, effectiveGroups: sourceData.groups };
-  }, [channels, groups, hasMultipleSources, selectedSourceId, channelsBySource]);
+    return counts;
+  }, [effectiveChannels]);
+  const countWidth = String(channels.length).length + 'ch';
 
   const filteredChannels = useMemo(() => {
     let result = effectiveChannels;
@@ -110,7 +112,7 @@ export function IPTVChannelGrid({ channels, groups, onSelect, activeChannel, cha
         <div className="flex gap-1.5 flex-wrap">
           <button
             onClick={() => setSelectedSourceId(null)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-2xl)] border transition-all cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-[var(--radius-2xl)] border transition-colors cursor-pointer ${
               selectedSourceId === null
                 ? 'bg-[var(--accent-color)] border-[var(--accent-color)] text-white'
                 : 'bg-[var(--glass-bg)] border-[var(--glass-border)] text-[var(--text-color)] hover:border-[var(--accent-color)]/30'
@@ -139,7 +141,7 @@ export function IPTVChannelGrid({ channels, groups, onSelect, activeChannel, cha
       )}
 
       {/* Group Tabs */}
-      {effectiveGroups.length > 0 && (
+      {groups.length > 0 && (
         <div className="flex gap-1.5 flex-wrap">
           <button
             onClick={() => setSelectedGroup(null)}
@@ -149,13 +151,15 @@ export function IPTVChannelGrid({ channels, groups, onSelect, activeChannel, cha
                 : 'bg-[var(--glass-bg)] border-[var(--glass-border)] text-[var(--text-color)] hover:border-[var(--accent-color)]/30'
             }`}
           >
-            全部 ({effectiveChannels.length})
+            全部 (<span className="inline-block tabular-nums" style={{ minWidth: countWidth }}>{effectiveChannels.length}</span>)
           </button>
-          {effectiveGroups.map((group) => {
-            const count = effectiveChannels.filter((c) => c.group === group).length;
+          {groups.map((group) => {
+            const count = groupCounts.get(group) ?? 0;
             return (
               <button
                 key={group}
+                disabled={!count}
+                aria-pressed={selectedGroup === group}
                 onClick={() => setSelectedGroup(group === selectedGroup ? null : group)}
                 className={`px-3 py-1 text-xs rounded-[var(--radius-2xl)] border transition-all cursor-pointer ${
                   selectedGroup === group
@@ -163,7 +167,7 @@ export function IPTVChannelGrid({ channels, groups, onSelect, activeChannel, cha
                     : 'bg-[var(--glass-bg)] border-[var(--glass-border)] text-[var(--text-color)] hover:border-[var(--accent-color)]/30'
                 }`}
               >
-                {group} ({count})
+                {group} (<span className="inline-block tabular-nums" style={{ minWidth: countWidth }}>{count}</span>)
               </button>
             );
           })}
@@ -184,12 +188,13 @@ export function IPTVChannelGrid({ channels, groups, onSelect, activeChannel, cha
           >
             <div className="flex items-center gap-2">
               {channel.logo ? (
-                <img
+                <Image width={32} height={32} unoptimized
+                  key={channel.logo}
                   src={channel.logo}
                   alt=""
                   className="w-8 h-8 rounded object-contain bg-black/10 flex-shrink-0"
                   onError={(e) => {
-                    (e.target as HTMLImageElement).style.display = 'none';
+                    e.currentTarget.style.visibility = 'hidden';
                   }}
                 />
               ) : (

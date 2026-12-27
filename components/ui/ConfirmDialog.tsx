@@ -31,20 +31,11 @@ export function ConfirmDialog({
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      // Focus the cancel button when dialog opens
-      cancelButtonRef.current?.focus();
-
-      // Prevent body scroll
-      document.body.style.overflow = 'hidden';
-    } else {
-      // Restore body scroll
-      document.body.style.overflow = '';
-    }
-
-    return () => {
-      document.body.style.overflow = '';
-    };
+    if (!isOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    cancelButtonRef.current?.focus({ preventScroll: true });
+    return () => { document.body.style.overflow = previous; };
   }, [isOpen]);
 
   useEffect(() => {

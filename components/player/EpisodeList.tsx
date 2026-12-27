@@ -44,6 +44,29 @@ interface EpisodeListProps {
   sourceResolutions?: Record<string, ResolutionInfo | null>;
 }
 
+async function probeLatencies(sources: SourceInfo[], signal: AbortSignal) {
+  const settings = settingsStore.getSettings();
+  const configs = [...settings.sources, ...settings.premiumSources];
+  const values: Record<string, number> = {};
+  await Promise.all(sources.map(async ({ source }) => {
+    const url = configs.find(config => config.id === source)?.baseUrl;
+    if (!url) return;
+    try {
+      const response = await fetch('/api/ping', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+        signal,
+      });
+      if (response.ok) {
+        const { latency } = await response.json();
+        if (typeof latency === 'number') values[source] = latency;
+      }
+    } catch { /* Keep the supplied latency when a probe is unavailable. */ }
+  }));
+  return values;
+}
+
 export function EpisodeList({
   episodes,
   currentEpisode,
@@ -58,11 +81,14 @@ export function EpisodeList({
 }: EpisodeListProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [sourceExpanded, setSourceExpanded] = useState(false);
+  const [openRanking, setOpenRanking] = useState<Record<string, number> | null>(null);
+  const sourceExpanded = openRanking !== null;
   const [showAllSources, setShowAllSources] = useState(false);
 
   // Source latency state
-  const [latencies, setLatencies] = useState<Record<string, number>>({});
+  const activeProbe = useRef<AbortController | null>(null);
+  const [measured, setMeasured] = useState<{ sources: SourceInfo[]; values: Record<string, number> }>();
+  const latencies = useMemo(() => measured && measured.sources === sources ? measured.values : {}, [measured, sources]);
   const [isLoadingLatency, setIsLoadingLatency] = useState(false);
 
   const showSourceSelector = sources && sources.length > 1 && onSourceChange;
@@ -89,110 +115,40 @@ export function EpisodeList({
     return sources.find(s => s.source === currentSource) || null;
   }, [sources, currentSource]);
 
-  // Sort sources by latency
+  // Background probes should never reorder buttons under the pointer. Capture
+  // the ranking when the list opens, and only re-sort on an explicit refresh.
   const sortedSources = useMemo(() => {
-    if (!sources) return [];
-    return [...sources].sort((a, b) => {
-      const latA = latencies[a.source] ?? a.latency ?? Infinity;
-      const latB = latencies[b.source] ?? b.latency ?? Infinity;
-      return latA - latB;
-    });
-  }, [sources, latencies]);
-
-  // Resolve source ID to its actual baseUrl for pinging
-  const getSourcePingUrl = useCallback((sourceId: string): string | null => {
-    const settings = settingsStore.getSettings();
-    const allConfigs = [
-      ...settings.sources,
-      ...settings.premiumSources,
-    ];
-    const config = allConfigs.find(s => s.id === sourceId);
-    return config?.baseUrl || null;
-  }, []);
-
-  // Initialize latencies from sources
-  useEffect(() => {
-    if (!sources) return;
-    const initial: Record<string, number> = {};
-    let hasMissing = false;
-    sources.forEach(s => {
-      if (s.latency !== undefined) {
-        initial[s.source] = s.latency;
-      } else {
-        hasMissing = true;
-      }
-    });
-    setLatencies(initial);
-
-    // Auto-refresh latencies for sources that don't have them
-    if (hasMissing && sources.length > 1) {
-      const autoRefresh = async () => {
-        const missing = sources.filter(s => s.latency === undefined);
-        const results = await Promise.all(
-          missing.map(async (source) => {
-            try {
-              const pingUrl = getSourcePingUrl(source.source);
-              if (!pingUrl) return { source: source.source, latency: undefined };
-              const response = await fetch('/api/ping', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ url: pingUrl }),
-              });
-              if (response.ok) {
-                const data = await response.json();
-                return { source: source.source, latency: data.latency as number | undefined };
-              }
-            } catch { /* ignore */ }
-            return { source: source.source, latency: undefined };
-          })
-        );
-        setLatencies(prev => {
-          const updated = { ...prev };
-          results.forEach(({ source, latency }) => {
-            if (latency !== undefined) updated[source] = latency;
-          });
-          return updated;
-        });
-      };
-      autoRefresh();
-    }
-  }, [sources, getSourcePingUrl]);
-
-  // Refresh latencies
-  const refreshLatencies = useCallback(async () => {
-    if (!sources) return;
-    setIsLoadingLatency(true);
-
-    const results = await Promise.all(
-      sources.map(async (source) => {
-        try {
-          const pingUrl = getSourcePingUrl(source.source);
-          if (!pingUrl) return { source: source.source, latency: undefined };
-          const response = await fetch('/api/ping', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: pingUrl }),
-          });
-          if (response.ok) {
-            const data = await response.json();
-            return { source: source.source, latency: data.latency };
-          }
-        } catch {
-          // Ignore errors
-        }
-        return { source: source.source, latency: undefined };
-      })
+    const ranking = openRanking ?? latencies;
+    return [...(sources ?? [])].sort((a, b) =>
+      (ranking[a.source] ?? a.latency ?? Infinity) - (ranking[b.source] ?? b.latency ?? Infinity)
     );
+  }, [sources, latencies, openRanking]);
 
-    const newLatencies: Record<string, number> = {};
-    results.forEach(({ source, latency }) => {
-      if (latency !== undefined) {
-        newLatencies[source] = latency;
-      }
-    });
-    setLatencies(newLatencies);
+  useEffect(() => {
+    const missing = sources?.filter(source => source.latency === undefined);
+    if (sources && sources.length > 1 && missing?.length) {
+      const controller = new AbortController();
+      activeProbe.current = controller;
+      probeLatencies(missing, controller.signal).then(values => {
+        if (!controller.signal.aborted) setMeasured({ sources, values });
+      });
+    }
+    return () => activeProbe.current?.abort();
+  }, [sources]);
+
+  async function refreshLatencies() {
+    if (!sources) return;
+    activeProbe.current?.abort();
+    const controller = new AbortController();
+    activeProbe.current = controller;
+    setIsLoadingLatency(true);
+    const values = await probeLatencies(sources, controller.signal);
+    if (!controller.signal.aborted) {
+      setMeasured({ sources, values });
+      setOpenRanking(values);
+    }
     setIsLoadingLatency(false);
-  }, [sources, getSourcePingUrl]);
+  }
 
   // Memoized display episodes - reversed if toggle is on
   const displayEpisodes = useMemo(() => {
@@ -221,10 +177,6 @@ export function EpisodeList({
     orientation: 'vertical',
     onNavigate: useCallback((index: number) => {
       buttonRefs.current[index]?.focus();
-      buttonRefs.current[index]?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest'
-      });
     }, []),
     onSelect: useCallback((displayIndex: number) => {
       if (episodes) {
@@ -244,7 +196,8 @@ export function EpisodeList({
       {showSourceSelector && (
         <div className="mb-4">
           <button
-            onClick={() => setSourceExpanded(!sourceExpanded)}
+            aria-expanded={sourceExpanded}
+            onClick={() => setOpenRanking(sourceExpanded ? null : latencies)}
             className="w-full flex items-center justify-between p-3 rounded-[var(--radius-2xl)] bg-[var(--glass-bg)] border border-[var(--glass-border)] hover:bg-[var(--glass-hover)] transition-all duration-200"
           >
             <div className="flex items-center gap-2 min-w-0">
@@ -298,7 +251,7 @@ export function EpisodeList({
 
                 return (
                   <>
-                    <div className="space-y-1.5 max-h-[300px] overflow-y-auto">
+                    <div className="space-y-1.5 max-h-[300px] overflow-y-auto overscroll-contain">
                       {hasTypeGroups ? (
                         Array.from(groupedByType.entries()).map(([typeName, typeSources]) => (
                           <div key={typeName || '__default'}>
@@ -318,14 +271,14 @@ export function EpisodeList({
                                   onClick={() => {
                                     if (!isCurrent) {
                                       onSourceChange!(source);
-                                      setSourceExpanded(false);
+                                      setOpenRanking(null);
                                     }
                                   }}
                                   className={`
                                     w-full p-2.5 rounded-[var(--radius-2xl)] text-left transition-all duration-200
                                     flex items-center gap-2.5
                                     ${isCurrent
-                                      ? 'bg-[var(--accent-color)] text-white shadow-[0_4px_12px_color-mix(in_srgb,var(--accent-color)_50%,transparent)]'
+                                      ? 'border border-transparent bg-[var(--accent-color)] text-white shadow-[0_4px_12px_color-mix(in_srgb,var(--accent-color)_50%,transparent)]'
                                       : 'bg-[var(--glass-bg)] hover:bg-[var(--glass-hover)] text-[var(--text-color)] border border-[var(--glass-border)] cursor-pointer'
                                     }
                                   `}
@@ -398,14 +351,14 @@ export function EpisodeList({
                               onClick={() => {
                                 if (!isCurrent) {
                                   onSourceChange!(source);
-                                  setSourceExpanded(false);
+                                  setOpenRanking(null);
                                 }
                               }}
                               className={`
                                 w-full p-2.5 rounded-[var(--radius-2xl)] text-left transition-all duration-200
                                 flex items-center gap-2.5
                                 ${isCurrent
-                                  ? 'bg-[var(--accent-color)] text-white shadow-[0_4px_12px_color-mix(in_srgb,var(--accent-color)_50%,transparent)]'
+                                  ? 'border border-transparent bg-[var(--accent-color)] text-white shadow-[0_4px_12px_color-mix(in_srgb,var(--accent-color)_50%,transparent)]'
                                   : 'bg-[var(--glass-bg)] hover:bg-[var(--glass-hover)] text-[var(--text-color)] border border-[var(--glass-border)] cursor-pointer'
                                 }
                               `}
@@ -499,9 +452,9 @@ export function EpisodeList({
           <button
             onClick={() => onToggleReverse?.(!isReversed)}
             className={`
-              ml-auto p-1.5 rounded-[var(--radius-2xl)] transition-all duration-200
+              ml-auto p-1.5 rounded-[var(--radius-2xl)] transition-colors duration-200
               ${isReversed
-                ? 'bg-[var(--accent-color)] text-white'
+                ? 'border border-transparent bg-[var(--accent-color)] text-white'
                 : 'bg-[var(--glass-bg)] text-[var(--text-color-secondary)] hover:bg-[var(--glass-hover)] border border-[var(--glass-border)]'
               }
             `}
@@ -515,7 +468,7 @@ export function EpisodeList({
 
       <div
         ref={listRef}
-        className="max-h-[400px] sm:max-h-[600px] overflow-y-auto space-y-2 pr-2"
+        className="max-h-[400px] sm:max-h-[600px] overflow-y-auto overscroll-contain space-y-2 pr-2"
         role="radiogroup"
         aria-label="剧集选择"
       >
@@ -543,7 +496,7 @@ export function EpisodeList({
                 className={`
                   w-full px-3 py-2 sm:px-4 sm:py-3 rounded-[var(--radius-2xl)] text-left transition-[var(--transition-fluid)] cursor-pointer
                   ${isCurrentEpisode
-                    ? 'bg-[var(--accent-color)] text-white shadow-[0_4px_12px_color-mix(in_srgb,var(--accent-color)_50%,transparent)] brightness-110'
+                    ? 'border border-transparent bg-[var(--accent-color)] text-white shadow-[0_4px_12px_color-mix(in_srgb,var(--accent-color)_50%,transparent)] brightness-110'
                     : 'bg-[var(--glass-bg)] hover:bg-[var(--glass-hover)] text-[var(--text-color)] border border-[var(--glass-border)]'
                   }
                   focus-visible:ring-2 focus-visible:ring-[var(--accent-color)] focus-visible:ring-offset-2
@@ -553,9 +506,7 @@ export function EpisodeList({
                   <span className="font-medium text-sm sm:text-base">
                     {episode.name || `第 ${originalIndex + 1} 集`}
                   </span>
-                  {isCurrentEpisode && (
-                    <Icons.Play size={16} />
-                  )}
+                  <Icons.Play size={16} className={isCurrentEpisode ? '' : 'invisible'} />
                 </div>
               </button>
             );

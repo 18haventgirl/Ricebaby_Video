@@ -3,9 +3,9 @@
 import React from 'react';
 import { Icons } from '@/components/ui/Icon';
 import { usePlayerSettings } from '../hooks/usePlayerSettings';
-import { settingsStore, AdFilterMode } from '@/lib/store/settings-store';
+import type { AdFilterMode } from '@/lib/store/settings-store';
 
-import { createPortal } from 'react-dom';
+import { PlayerMenu } from './PlayerMenu';
 
 interface DesktopMoreMenuProps {
     showMoreMenu: boolean;
@@ -35,14 +35,12 @@ export function DesktopMoreMenu({
         autoSkipOutro,
         skipOutroSeconds,
         showModeIndicator,
-        adFilter,
         setAutoNextEpisode,
         setAutoSkipIntro,
         setSkipIntroSeconds,
         setAutoSkipOutro,
         setSkipOutroSeconds,
         setShowModeIndicator,
-        setAdFilter,
         adFilterMode,
         setAdFilterMode,
         fullscreenType,
@@ -59,8 +57,6 @@ export function DesktopMoreMenu({
     } = usePlayerSettings();
 
     const buttonRef = React.useRef<HTMLButtonElement>(null);
-    const menuRef = React.useRef<HTMLDivElement>(null);
-    const [menuPosition, setMenuPosition] = React.useState({ top: 0, left: 0, maxHeight: 'none', openUpward: false, align: 'right' as 'left' | 'right' });
     const [isAdFilterOpen, setAdFilterOpen] = React.useState(false);
 
     const AD_FILTER_LABELS: Record<string, string> = {
@@ -70,234 +66,17 @@ export function DesktopMoreMenu({
         aggressive: '激进'
     };
 
-    const [isFullscreen, setIsFullscreen] = React.useState(false);
-
-    React.useEffect(() => {
-        const updateFullscreen = () => {
-            // Check both native fullscreen and window fullscreen (CSS-based)
-            const nativeFullscreen = !!document.fullscreenElement;
-            const windowFullscreen = containerRef.current?.closest('.is-web-fullscreen') !== null;
-            setIsFullscreen(nativeFullscreen || windowFullscreen);
-        };
-        document.addEventListener('fullscreenchange', updateFullscreen);
-        // Also check periodically for window fullscreen changes (CSS class based)
-        const interval = setInterval(updateFullscreen, 500);
-        updateFullscreen();
-        return () => {
-            document.removeEventListener('fullscreenchange', updateFullscreen);
-            clearInterval(interval);
-        };
-    }, [containerRef]);
-
-    // Dual Positioning Strategy
-    const calculateMenuPosition = React.useCallback(() => {
-        if (!buttonRef.current || !containerRef.current) return;
-
-        if (!isRotated && !isFullscreen) {
-            // Normal Mode: Non-rotated, non-fullscreen
-            // Use Viewport Coordinates but position relative to button
-            // And use Body Portal to escape container clipping
-            const buttonRect = buttonRef.current.getBoundingClientRect();
-            const viewportHeight = window.innerHeight;
-            const viewportWidth = window.innerWidth;
-
-            const spaceBelow = viewportHeight - buttonRect.bottom - 10;
-            const spaceAbove = buttonRect.top - 10;
-
-            const estimatedMenuHeight = 450;
-            const actualMenuHeight = menuRef.current?.offsetHeight || estimatedMenuHeight;
-
-            const openUpward = spaceBelow < Math.min(actualMenuHeight, 300) && spaceAbove > spaceBelow;
-            const maxHeight = openUpward
-                ? Math.min(spaceAbove, actualMenuHeight)
-                : Math.min(spaceBelow, viewportHeight * 0.7);
-
-            // Smart Horizontal Alignment:
-            // If button is on the left half of screen, align menu's left edge to button's left.
-            // If button is on the right half of screen, align menu's right edge to button's right.
-            const isLeftHalf = buttonRect.left < viewportWidth / 2;
-            const align = isLeftHalf ? 'left' : 'right';
-
-            let left = isLeftHalf ? buttonRect.left : buttonRect.right;
-
-            // Boundary clamping
-            if (isLeftHalf) {
-                left = Math.max(left, 10);
-            } else {
-                left = Math.min(left, viewportWidth - 10);
-            }
-
-            setMenuPosition({
-                top: openUpward
-                    ? buttonRect.top - 10
-                    : buttonRect.bottom + 10,
-                left: left,
-                maxHeight: `${maxHeight}px`,
-                openUpward: openUpward,
-                align: align
-            });
-        } else if (isFullscreen && !isRotated) {
-            // Fullscreen Mode (not rotated): Use container-relative coordinates
-            // Portal goes to containerRef to stay visible within fullscreen element
-            let top = 0;
-            let left = 0;
-            let el: HTMLElement | null = buttonRef.current;
-
-            while (el && el !== containerRef.current) {
-                top += el.offsetTop;
-                left += el.offsetLeft;
-                el = el.offsetParent as HTMLElement;
-            }
-
-            const buttonHeight = buttonRef.current.offsetHeight;
-            const buttonWidth = buttonRef.current.offsetWidth;
-            const containerWidth = containerRef.current.offsetWidth;
-            const containerHeight = containerRef.current.offsetHeight;
-
-            const spaceBelow = containerHeight - (top + buttonHeight) - 10;
-            const spaceAbove = top - 10;
-
-            const estimatedMenuHeight = 450;
-            const actualMenuHeight = menuRef.current?.offsetHeight || estimatedMenuHeight;
-
-            const openUpward = spaceBelow < Math.min(actualMenuHeight, 300) && spaceAbove > spaceBelow;
-            const maxHeight = openUpward
-                ? Math.min(spaceAbove, actualMenuHeight)
-                : Math.min(spaceBelow, containerHeight * 0.7);
-
-            const isLeftHalf = left < containerWidth / 2;
-            const align = isLeftHalf ? 'left' : 'right';
-
-            setMenuPosition({
-                top: openUpward
-                    ? top - 10
-                    : top + buttonHeight + 10,
-                left: isLeftHalf ? left : left + buttonWidth,
-                maxHeight: `${maxHeight}px`,
-                openUpward: openUpward,
-                align: align
-            });
-        } else {
-            // Rotated Mode: Use Container Coordinates (offset loop) and Portal to Container
-            let top = 0;
-            let left = 0;
-            let el: HTMLElement | null = buttonRef.current;
-
-            while (el && el !== containerRef.current) {
-                top += el.offsetTop;
-                left += el.offsetLeft;
-                el = el.offsetParent as HTMLElement;
-            }
-
-            const buttonWidth = buttonRef.current.offsetWidth;
-            const buttonHeight = buttonRef.current.offsetHeight;
-            const containerWidth = containerRef.current.offsetWidth;
-            const containerHeight = containerRef.current.offsetHeight;
-
-            // In rotated mode (90deg CW):
-            // Landscape Vertical Axis = Container X Axis (left in code)
-            // Landscape Horizontal Axis = Container Y Axis (top in code)
-
-            // Visual available space in landscape:
-            // Top of landscape is Container Left (x=0)
-            // Bottom of landscape is Container Right (x=H_cont)
-            const spaceToLandscapeTop = left;
-            const spaceToLandscapeBottom = containerWidth - (left + buttonWidth);
-
-            const estimatedMenuHeight = 450;
-            const actualMenuHeight = menuRef.current?.offsetHeight || estimatedMenuHeight;
-
-            const openUpward = spaceToLandscapeBottom < Math.min(actualMenuHeight, 300) && spaceToLandscapeTop > spaceToLandscapeBottom;
-            const maxHeight = openUpward
-                ? Math.min(spaceToLandscapeTop - 10, actualMenuHeight)
-                : Math.min(spaceToLandscapeBottom - 10, containerHeight * 0.7);
-
-            // Horizontal alignment (Landscape):
-            // Landscape Right = Container Top (y=0)
-            // Landscape Left = Container Bottom (y=H_cont)
-            const isLandscapeRightHalf = top < containerHeight / 2;
-            const align = isLandscapeRightHalf ? 'left' : 'right';
-
-            setMenuPosition({
-                top: top, // Fixed horizontal container coordinate
-                left: left, // Fixed vertical container coordinate
-                maxHeight: `${maxHeight}px`,
-                openUpward: openUpward,
-                align: align
-            });
-        }
-    }, [containerRef, isRotated, isFullscreen]);
-
-
-
-    // Auto-close menu on scroll
-    React.useEffect(() => {
-        if (!showMoreMenu) return;
-        const handleScroll = () => {
-            if (showMoreMenu) {
-                onToggleMoreMenu();
-            }
-        };
-        window.addEventListener('scroll', handleScroll, { passive: true });
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, [showMoreMenu, onToggleMoreMenu]);
-
-    React.useEffect(() => {
-        if (showMoreMenu) {
-            calculateMenuPosition();
-            const timer = setTimeout(calculateMenuPosition, 50);
-            return () => clearTimeout(timer);
-        }
-    }, [showMoreMenu, calculateMenuPosition, isRotated]);
-
-    const handleToggle = () => {
-        if (!showMoreMenu) {
-            calculateMenuPosition();
-        }
-        onToggleMoreMenu();
-    };
-
-    const MenuContent = (
-        <div
-            ref={menuRef}
-            className={`absolute z-[2147483647] bg-[var(--glass-bg)] backdrop-blur-[25px] saturate-[180%] rounded-[var(--radius-2xl)] border border-[var(--glass-border)] shadow-[var(--shadow-md)] p-1.5 sm:p-2 w-fit ${isRotated ? 'min-w-[170px]' : 'min-w-[200px] sm:min-w-[240px]'} animate-in fade-in zoom-in-95 duration-200 overflow-y-auto`}
-            style={{
-                ...(isRotated ? {
-                    // In Rotated Mode:
-                    // menuPosition.left is Container X (Landscape Vertical)
-                    // menuPosition.top is Container Y (Landscape Horizontal)
-
-                    // Vertical Anchoring (Above/Below Button)
-                    ...(menuPosition.openUpward ? {
-                        right: `calc(100% - ${menuPosition.left}px + 10px)`,
-                        left: 'auto'
-                    } : {
-                        left: `${menuPosition.left + buttonRef.current?.offsetWidth! + 10}px`,
-                        right: 'auto'
-                    }),
-
-                    // Horizontal Anchoring (Left/Right to Button)
-                    top: `${menuPosition.top}px`,
-                    transform: menuPosition.align === 'right' ? 'translateY(-100%)' : 'none',
-                } : {
-                    // Normal Mode
-                    top: `${menuPosition.top}px`,
-                    left: `${menuPosition.left}px`,
-                    transform: menuPosition.align === 'right' ? 'translateX(-100%)' : 'none',
-                }),
-                maxHeight: menuPosition.maxHeight,
-            }}
-            onMouseEnter={onMouseEnter}
-            onMouseLeave={onMouseLeave}
-            onClick={(e) => e.stopPropagation()}
-            onTouchStart={(e) => e.stopPropagation()}
+    const menu = showMoreMenu && (
+        <PlayerMenu anchor={buttonRef} container={containerRef} rotated={isRotated}
+            onDismiss={onToggleMoreMenu} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}
+            className={`bg-[var(--glass-bg)] backdrop-blur-[25px] saturate-[180%] rounded-[var(--radius-2xl)] border border-[var(--glass-border)] shadow-[var(--shadow-md)] p-1.5 sm:p-2 w-fit ${isRotated ? 'min-w-[170px]' : 'min-w-[200px] sm:min-w-[240px]'}`}
         >
             {/* Copy Link Options */}
             {isProxied ? (
                 <>
                     <button
                         onClick={() => onCopyLink('original')}
-                        className={`w-full ${isRotated ? 'px-2 py-1.5 text-[11px]' : 'px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm'} text-left text-[var(--text-color)] hover:bg-[color-mix(in_srgb,var(--accent-color)_15%,transparent)] rounded-[var(--radius-2xl)] transition-colors flex items-center gap-2 group-hover:gap-3 cursor-pointer`}
+                        className={`w-full ${isRotated ? 'px-2 py-1.5 text-[11px]' : 'px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm'} text-left text-[var(--text-color)] hover:bg-[color-mix(in_srgb,var(--accent-color)_15%,transparent)] rounded-[var(--radius-2xl)] transition-colors flex items-center gap-2 cursor-pointer`}
                     >
                         <Icons.Link size={isRotated ? 14 : 16} className="sm:w-[18px] sm:h-[18px]" />
                         <span>复制原链接</span>
@@ -313,7 +92,7 @@ export function DesktopMoreMenu({
             ) : (
                 <button
                     onClick={() => onCopyLink('original')}
-                    className={`w-full ${isRotated ? 'px-2 py-1.5 text-[11px]' : 'px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm'} text-left text-[var(--text-color)] hover:bg-[color-mix(in_srgb,var(--accent-color)_15%,transparent)] rounded-[var(--radius-2xl)] transition-colors flex items-center gap-2 group-hover:gap-3 cursor-pointer`}
+                    className={`w-full ${isRotated ? 'px-2 py-1.5 text-[11px]' : 'px-3 py-2 sm:px-4 sm:py-2.5 text-xs sm:text-sm'} text-left text-[var(--text-color)] hover:bg-[color-mix(in_srgb,var(--accent-color)_15%,transparent)] rounded-[var(--radius-2xl)] transition-colors flex items-center gap-2 cursor-pointer`}
                 >
                     <Icons.Link size={isRotated ? 14 : 16} className="sm:w-[18px] sm:h-[18px]" />
                     <span>复制链接</span>
@@ -605,26 +384,24 @@ export function DesktopMoreMenu({
                     </div>
                 )}
             </div>
-        </div>
+        </PlayerMenu>
     );
 
     return (
         <div className="relative">
             <button
                 ref={buttonRef}
-                onClick={handleToggle}
+                onClick={onToggleMoreMenu}
+                aria-expanded={showMoreMenu}
                 onMouseEnter={onMouseEnter}
                 onMouseLeave={onMouseLeave}
-                className="group flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-sm transition-all duration-300 hover:scale-110 active:scale-95"
+                className="group flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-sm transition-[background-color,filter] duration-300 active:brightness-90"
                 aria-label="更多选项"
                 title="更多选项"
             >
                 <Icons.MoreHorizontal className="text-white/80 group-hover:text-white w-[20px] h-[20px] sm:w-[24px] sm:h-[24px]" />
             </button>
-
-            {/* More Menu Dropdown (Portal) */}
-            {/* More Menu Dropdown (Portal) */}
-            {showMoreMenu && typeof document !== 'undefined' && createPortal(MenuContent, ((isRotated || isFullscreen) && containerRef.current) ? containerRef.current : document.body)}
+            {menu}
         </div>
     );
 }

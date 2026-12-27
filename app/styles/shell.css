@@ -19,15 +19,15 @@
   min-height: 44px;
   gap: 8px;
   flex-shrink: 0;
-  transition: transform var(--transition-fluid), color .2s, box-shadow .2s;
+  transition: filter .12s, color .18s, box-shadow .18s;
 }
 
 .glass-orb { width: 44px; }
 .glass-pill { padding-inline: 18px; font-weight: 600; font-size: 14px; }
-.glass-orb:hover, .glass-pill:hover { color: var(--accent-color); transform: translateY(-1px); }
+.glass-orb:hover, .glass-pill:hover { color: var(--accent-color); }
 .glass-pill.lens:hover { color: white; filter: brightness(1.08); }
 .glass-pill:disabled { opacity: .6; cursor: default; }
-.glass-orb:active, .glass-pill:active, button.lens:active { transform: scale(.96); }
+.glass-orb:active, .glass-pill:active, button.lens:active, .site-dock > :active { filter: brightness(.91); }
 
 /* A soft reflection above the ink and a narrow cyan caustic below. */
 .lens, .site-dock [aria-current], .type-switch::before, .glass-button {
@@ -93,10 +93,9 @@
   font-weight: 600;
   white-space: nowrap;
   border-radius: 999px;
-  transition: background-color .18s, transform var(--transition-fluid);
+  transition: background-color .18s, color .18s, filter .12s;
 }
 .site-dock svg { width: 19px; height: 19px; stroke-width: 2; }
-.site-dock > :active { transform: scale(.96); }
 .site-dock > :not([aria-current]):hover,
 .theme-options button:hover { background-color: var(--glass-bg); color: var(--accent-color); }
 
@@ -130,7 +129,7 @@
 .theme-options [aria-pressed=true] { color: var(--accent-color); font-weight: 600; }
 .theme-options svg:nth-child(2) { margin-left: auto; }
 
-body:has(.library-drawer[open]) { overflow: hidden; }
+body:has(.library-drawer[open], .editor-dialog[open], .live-player, .is-web-fullscreen) { overflow: hidden; }
 .library-drawer {
   position: fixed;
   inset: 0;
