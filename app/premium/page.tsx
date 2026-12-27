@@ -15,6 +15,7 @@ function PremiumHomePage() {
     hasSearched,
     noSources,
     loading,
+    searchIssue,
     results,
     availableSources,
     completedSources,
@@ -48,7 +49,7 @@ function PremiumHomePage() {
         )}
         {!loading && !hasSearched && <PremiumContent onSearch={handleSearch} noSources={noSources} />}
         {!loading && hasSearched && results.length === 0 && (
-          <NoResults onReset={handleReset} noSources={noSources} isPremium />
+          <NoResults issue={searchIssue} onReset={handleReset} noSources={noSources} isPremium />
         )}
       </main>
     </div>

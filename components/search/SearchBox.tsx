@@ -73,7 +73,10 @@ export function SearchBox({ onSearch, onClear, initialQuery = '', placeholder = 
                 ref={inputRef}
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                    resetHighlight();
+                    setQuery(e.target.value);
+                }}
                 onFocus={handleInputFocus}
                 onBlur={handleInputBlur}
                 onKeyDown={handleKeyDown}
@@ -81,11 +84,13 @@ export function SearchBox({ onSearch, onClear, initialQuery = '', placeholder = 
                 aria-label="搜索视频内容"
                 aria-expanded={isDropdownOpen && searchHistory.length > 0}
                 aria-controls={isDropdownOpen && searchHistory.length ? "search-history-dropdown" : undefined}
+                aria-activedescendant={isDropdownOpen && searchHistory[highlightedIndex]
+                    ? `search-history-option-${highlightedIndex}` : undefined}
                 aria-autocomplete="list"
                 data-focusable
             />
 
-            {query && (
+            {(query || initialQuery) && (
                 <button type="button" onClick={handleClear} className="search-clear" aria-label="清除搜索">
                     <X size={19} />
                 </button>

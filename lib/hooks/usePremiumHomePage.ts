@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useSearchCache } from '@/lib/hooks/useSearchCache';
 import { useParallelSearch } from '@/lib/hooks/useParallelSearch';
 import { useSubscriptionSync } from '@/lib/hooks/useSubscriptionSync';
 import { settingsStore } from '@/lib/store/settings-store';
@@ -10,7 +9,6 @@ export function usePremiumHomePage() {
     useSubscriptionSync();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { saveToCache } = useSearchCache();
     const hasSearchedWithSourcesRef = useRef(false);
 
     const [query, setQuery] = useState(() => searchParams.get('q')?.trim() || '');
@@ -26,6 +24,7 @@ export function usePremiumHomePage() {
     // Search stream hook
     const {
         loading,
+        searchIssue,
         results,
         availableSources,
         completedSources,
@@ -36,10 +35,7 @@ export function usePremiumHomePage() {
         loadMore,
         hasMore,
         loadingMore,
-    } = useParallelSearch(
-        saveToCache,
-        onUrlUpdate
-    );
+    } = useParallelSearch(onUrlUpdate);
 
     // Core search execution function - extracted to eliminate duplication
     const executeSearch = useCallback((searchQuery: string, sources: VideoSource[]) => {
@@ -82,8 +78,11 @@ export function usePremiumHomePage() {
 
     const handleSearch = (searchQuery: string) => {
         setQuery(searchQuery);
-        // Use current state of sources
-        executeSearch(searchQuery, enabledPremiumSources);
+        if (!executeSearch(searchQuery, enabledPremiumSources)) {
+            hasSearchedWithSourcesRef.current = false;
+            resetSearch();
+            onUrlUpdate(searchQuery);
+        }
     };
 
     const handleReset = () => {
@@ -98,6 +97,7 @@ export function usePremiumHomePage() {
         hasSearched,
         noSources: enabledPremiumSources.length === 0,
         loading,
+        searchIssue,
         results,
         availableSources,
         completedSources,

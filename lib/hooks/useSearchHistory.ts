@@ -27,7 +27,6 @@ export function useSearchHistory(
   isPremium: boolean = false
 ): UseSearchHistoryReturn {
   const {
-    searchHistory,
     addToSearchHistory,
     removeFromSearchHistory,
     clearSearchHistory,
@@ -51,7 +50,8 @@ export function useSearchHistory(
   }, []);
 
   const hideDropdown = useCallback(() => {
-    // Delay hiding to allow click events to fire
+    // Submission and blur can both close the list before the next focus.
+    if (dropdownTimeoutRef.current) clearTimeout(dropdownTimeoutRef.current);
     dropdownTimeoutRef.current = setTimeout(() => {
       setIsDropdownOpen(false);
       setHighlightedIndex(-1);
@@ -67,6 +67,7 @@ export function useSearchHistory(
 
   const removeSearch = useCallback(
     (query: string) => {
+      setHighlightedIndex(-1);
       removeFromSearchHistory(query);
     },
     [removeFromSearchHistory]
@@ -74,6 +75,7 @@ export function useSearchHistory(
 
   const clearAll = useCallback(() => {
     clearSearchHistory();
+    setHighlightedIndex(-1);
     setIsDropdownOpen(false);
   }, [clearSearchHistory]);
 

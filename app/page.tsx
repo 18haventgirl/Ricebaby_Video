@@ -15,6 +15,7 @@ function HomePage() {
     hasSearched,
     noSources,
     loading,
+    searchIssue,
     results,
     availableSources,
     completedSources,
@@ -58,7 +59,7 @@ function HomePage() {
         )}
         {!loading && !hasSearched && <PopularFeatures onSearch={handleSearch} />}
         {!loading && hasSearched && results.length === 0 && (
-          <NoResults onReset={handleReset} noSources={noSources} />
+          <NoResults issue={searchIssue} onReset={handleReset} noSources={noSources} />
         )}
       </main>
     </div>

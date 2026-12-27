@@ -3,21 +3,22 @@
 import { useCallback } from 'react';
 import { sortVideos } from '@/lib/utils/sort';
 import type { SortOption } from '@/lib/store/settings-store';
-import type { Video, SourceBadge } from '@/lib/types';
-import { useSearchState } from './useSearchState';
+import type { Video, VideoSource, SourceBadge } from '@/lib/types';
+import { useSearchState, type SearchIssue } from './useSearchState';
 import { useSearchAction } from './useSearchAction';
 
 interface ParallelSearchResult {
   loading: boolean;
+  searchIssue: SearchIssue;
   results: Video[];
   availableSources: SourceBadge[];
   completedSources: number;
   totalSources: number;
   totalVideosFound: number;
-  performSearch: (query: string, sources?: any[], sortBy?: SortOption) => Promise<void>;
+  performSearch: (query: string, sources?: VideoSource[], sortBy?: SortOption) => Promise<void>;
   resetSearch: () => void;
   cancelSearch: () => void;
-  loadCachedResults: (results: Video[], sources: any[]) => void;
+  loadCachedResults: (results: Video[], sources: SourceBadge[]) => void;
   applySorting: (sortBy: SortOption) => void;
   loadMore: () => Promise<void>;
   hasMore: boolean;
@@ -25,12 +26,13 @@ interface ParallelSearchResult {
 }
 
 export function useParallelSearch(
-  onCacheUpdate: (query: string, results: any[], sources: any[]) => void,
-  onUrlUpdate: (query: string) => void
+  onUrlUpdate: (query: string) => void,
+  onCacheUpdate?: (query: string, results: Video[], sources: SourceBadge[]) => void
 ): ParallelSearchResult {
   const state = useSearchState();
   const {
     loading,
+    searchIssue,
     results,
     availableSources,
     completedSources,
@@ -64,7 +66,7 @@ export function useParallelSearch(
   /**
    * Load cached results
    */
-  const loadCachedResults = useCallback((cachedResults: Video[], cachedSources: any[]) => {
+  const loadCachedResults = useCallback((cachedResults: Video[], cachedSources: SourceBadge[]) => {
     setResults(cachedResults);
     setAvailableSources(cachedSources);
     setTotalVideosFound(cachedResults.length);
@@ -79,6 +81,7 @@ export function useParallelSearch(
 
   return {
     loading,
+    searchIssue,
     results,
     availableSources,
     completedSources,

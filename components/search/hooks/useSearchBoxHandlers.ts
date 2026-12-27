@@ -39,9 +39,11 @@ export function useSearchBoxHandlers({
 }: UseSearchBoxHandlersProps) {
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
-        if (query.trim()) {
-            addSearch(query.trim());
-            onSearch(query);
+        const submitted = query.trim();
+        if (submitted) {
+            setQuery(submitted);
+            addSearch(submitted);
+            onSearch(submitted);
             hideDropdown();
             inputRef.current?.blur();
         }

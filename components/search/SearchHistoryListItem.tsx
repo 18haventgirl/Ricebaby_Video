@@ -22,6 +22,7 @@ export function SearchHistoryListItem({
 }: SearchHistoryListItemProps) {
     return (
         <div
+            id={`search-history-option-${index}`}
             data-index={index}
             role="option"
             aria-selected={isHighlighted}
