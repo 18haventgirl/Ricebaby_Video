@@ -1,7 +1,7 @@
 const CACHE_NAME = 'video-cache-v2';
 
 self.addEventListener('install', (event) => {
-    self.skipWaiting();
+    event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
@@ -9,7 +9,7 @@ self.addEventListener('activate', (event) => {
         caches.keys().then((cacheNames) => {
             return Promise.all(
                 cacheNames.map((cacheName) => {
-                    if (cacheName !== CACHE_NAME) {
+                    if (cacheName.startsWith('video-cache-') && cacheName !== CACHE_NAME) {
                         return caches.delete(cacheName);
                     }
                 })
@@ -21,79 +21,36 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
     const url = new URL(event.request.url);
 
-    // Skip proxy API routes - they handle their own caching and URL rewriting
-    if (url.pathname.startsWith('/api/proxy')) {
-        return; // Let the request pass through without Service Worker intervention
-    }
+    const { request } = event;
+    if (request.method !== 'GET' || request.headers.has('range') || url.pathname.startsWith('/api/proxy')) return;
 
-    // Intercept HLS manifest files (.m3u8)
-    if (url.pathname.endsWith('.m3u8')) {
-        event.respondWith(
-            caches.open(CACHE_NAME).then((cache) => {
-                return cache.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
-                    // Always fetch fresh manifest but return cached while fetching
-                    const fetchPromise = fetch(event.request).then((networkResponse) => {
-                        // Check if network response is valid
-                        if (!networkResponse || networkResponse.status !== 200) {
-                            // Return the response as-is so client can see the error status
-                            if (networkResponse) return networkResponse;
-                            // If no response at all, throw to trigger catch block
-                            throw new Error('Network response was not ok');
-                        }
-                        cache.put(event.request, networkResponse.clone());
-                        return networkResponse;
-                    }).catch((err) => {
-                        console.error('[SW] Fetch failed for manifest:', err);
-                        // If network fails, return cached response if available
-                        if (cachedResponse) {
-                            return cachedResponse;
-                        }
-                        // If no cache, return a proper error Response instead of throwing
-                        // This prevents "Load failed" and lets the client handle it
-                        return new Response('Network error', {
-                            status: 503,
-                            statusText: 'Service Worker: Network Unavailable'
-                        });
-                    });
-
-                    // Return cache immediately if available, otherwise wait for network
-                    return cachedResponse || fetchPromise;
-                });
-            })
-        );
-    }
-
-    // Intercept video segment files (.ts)
-    if (url.pathname.endsWith('.ts')) {
-        event.respondWith(
-            caches.open(CACHE_NAME).then((cache) => {
-                return cache.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
-                    // Cache hit - return immediately for instant playback
-                    if (cachedResponse) {
-                        return cachedResponse;
-                    }
-
-                    // Cache miss - fetch from network
-                    return fetch(event.request).then((response) => {
-                        // Only cache valid responses
-                        if (response && response.status === 200) {
-                            cache.put(event.request, response.clone());
-                            return response;
-                        }
-                        // If response is not valid (e.g. 403, 404), return it as is
-                        // so the browser/player can handle the error status
-                        return response;
-                    }).catch((error) => {
-                        console.error('[SW] Failed to fetch segment:', error);
-                        // Return a proper error Response instead of throwing
-                        // This prevents "Load failed" and lets the client handle it
-                        return new Response('Network error', {
-                            status: 503,
-                            statusText: 'Service Worker: Network Unavailable'
-                        });
-                    });
-                });
-            })
-        );
-    }
+    const manifest = url.pathname.endsWith('.m3u8');
+    if (!manifest && !url.pathname.endsWith('.ts')) return;
+    event.respondWith(loadMedia(event, manifest));
 });
+
+async function loadMedia(event, manifest) {
+    const { request } = event;
+    const cache = await caches.open(CACHE_NAME).catch(() => null);
+    // Query parameters can identify the episode, segment, or access token.
+    const cached = () => cache?.match(request).catch(() => undefined);
+    if (!manifest) {
+        const segment = await cached();
+        if (segment) return segment;
+    }
+
+    // Live manifests change at the same URL. Only fall back to a saved copy offline.
+    let response;
+    try {
+        response = await fetch(request);
+    } catch {
+        const fallback = manifest && await cached();
+        return fallback || new Response('Network error', { status: 503 });
+    }
+
+    if (cache && response.status === 200 && !response.headers.get('cache-control')?.includes('no-store')) {
+        // Storage pressure must never interrupt playback.
+        event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
+    }
+    return response;
+}
